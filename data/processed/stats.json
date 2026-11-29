@@ -1,59 +1,59 @@
 {
-  "articles": 1244,
-  "articles_with_comments_fetched": 1206,
-  "articles_without_comment_box": 38,
-  "comments": 20468,
-  "replies": 7491,
-  "replies_with_mention": 2352,
-  "users": 7952,
-  "users_in_at_least_2_articles": 2778,
-  "users_in_at_least_5_articles": 696,
-  "comment_share_of_top_1pct_users": 0.1763,
+  "articles": 4155,
+  "articles_with_comments_fetched": 4024,
+  "articles_without_comment_box": 131,
+  "comments": 68945,
+  "replies": 25907,
+  "replies_with_mention": 8051,
+  "users": 17365,
+  "users_in_at_least_2_articles": 7259,
+  "users_in_at_least_5_articles": 2611,
+  "comment_share_of_top_1pct_users": 0.2381,
   "published_from": "2026-09-23T17:00:00+00:00",
-  "published_to": "2026-10-12T09:00:00+00:00",
+  "published_to": "2026-11-29T01:00:00+00:00",
   "comments_per_article": {
     "median": 6.0,
-    "mean": 16.97,
+    "mean": 17.13,
     "max": 379,
-    "zero": 136,
-    "at_least_10": 477,
-    "at_least_15": 365
+    "zero": 499,
+    "at_least_10": 1630,
+    "at_least_15": 1253
   },
-  "comments_within_48h_share": 0.9644,
+  "comments_within_48h_share": 0.9666,
   "comment_count_vs_api_totalitem": [
-    20468,
-    20465
+    68945,
+    68949
   ],
   "by_category": {
     "giai-tri": {
-      "articles": 252,
-      "comments": 2871,
+      "articles": 819,
+      "comments": 10167,
       "median": 5.0,
-      "at_least_15": 53
+      "at_least_15": 185
     },
     "kinh-doanh": {
-      "articles": 224,
-      "comments": 4140,
+      "articles": 744,
+      "comments": 13745,
       "median": 7.0,
-      "at_least_15": 66
+      "at_least_15": 247
     },
     "phap-luat": {
-      "articles": 253,
-      "comments": 4834,
-      "median": 9.0,
-      "at_least_15": 84
+      "articles": 841,
+      "comments": 18583,
+      "median": 10.0,
+      "at_least_15": 329
     },
     "the-gioi": {
-      "articles": 219,
-      "comments": 2259,
+      "articles": 793,
+      "comments": 7199,
       "median": 3.0,
-      "at_least_15": 57
+      "at_least_15": 164
     },
     "thoi-su": {
-      "articles": 258,
-      "comments": 6364,
+      "articles": 827,
+      "comments": 19251,
       "median": 9.0,
-      "at_least_15": 105
+      "at_least_15": 328
     }
   },
   "articles_by_publish_date": {
@@ -76,6 +76,242 @@
     "2026-10-09": 102,
     "2026-10-10": 73,
     "2026-10-11": 45,
-    "2026-10-12": 2
+    "2026-10-12": 2,
+    "2026-10-15": 4,
+    "2026-10-16": 35,
+    "2026-10-17": 21,
+    "2026-10-18": 19,
+    "2026-10-19": 26,
+    "2026-10-20": 24,
+    "2026-10-21": 35,
+    "2026-10-22": 40,
+    "2026-10-23": 29,
+    "2026-10-24": 22,
+    "2026-10-25": 20,
+    "2026-10-26": 39,
+    "2026-10-27": 70,
+    "2026-10-28": 65,
+    "2026-10-29": 78,
+    "2026-10-30": 67,
+    "2026-10-31": 61,
+    "2026-11-01": 43,
+    "2026-11-02": 59,
+    "2026-11-03": 78,
+    "2026-11-04": 70,
+    "2026-11-05": 68,
+    "2026-11-06": 82,
+    "2026-11-07": 67,
+    "2026-11-08": 64,
+    "2026-11-09": 89,
+    "2026-11-10": 107,
+    "2026-11-11": 105,
+    "2026-11-12": 113,
+    "2026-11-13": 94,
+    "2026-11-14": 80,
+    "2026-11-15": 57,
+    "2026-11-16": 94,
+    "2026-11-17": 101,
+    "2026-11-18": 105,
+    "2026-11-19": 100,
+    "2026-11-20": 92,
+    "2026-11-21": 79,
+    "2026-11-22": 61,
+    "2026-11-23": 105,
+    "2026-11-24": 77,
+    "2026-11-25": 94,
+    "2026-11-26": 92,
+    "2026-11-27": 77,
+    "2026-11-28": 2,
+    "2026-11-29": 1
+  },
+  "by_period": {
+    "p1": {
+      "articles": 1244,
+      "articles_with_comments_fetched": 1206,
+      "articles_without_comment_box": 38,
+      "comments": 20468,
+      "replies": 7491,
+      "replies_with_mention": 2352,
+      "users": 7952,
+      "users_in_at_least_2_articles": 2778,
+      "users_in_at_least_5_articles": 696,
+      "comment_share_of_top_1pct_users": 0.1763,
+      "published_from": "2026-09-23T17:00:00+00:00",
+      "published_to": "2026-10-12T09:00:00+00:00",
+      "comments_per_article": {
+        "median": 6.0,
+        "mean": 16.97,
+        "max": 379,
+        "zero": 136,
+        "at_least_10": 477,
+        "at_least_15": 365
+      },
+      "comments_within_48h_share": 0.9644,
+      "comment_count_vs_api_totalitem": [
+        20468,
+        20465
+      ],
+      "by_category": {
+        "giai-tri": {
+          "articles": 252,
+          "comments": 2871,
+          "median": 5.0,
+          "at_least_15": 53
+        },
+        "kinh-doanh": {
+          "articles": 224,
+          "comments": 4140,
+          "median": 7.0,
+          "at_least_15": 66
+        },
+        "phap-luat": {
+          "articles": 253,
+          "comments": 4834,
+          "median": 9.0,
+          "at_least_15": 84
+        },
+        "the-gioi": {
+          "articles": 219,
+          "comments": 2259,
+          "median": 3.0,
+          "at_least_15": 57
+        },
+        "thoi-su": {
+          "articles": 258,
+          "comments": 6364,
+          "median": 9.0,
+          "at_least_15": 105
+        }
+      },
+      "articles_by_publish_date": {
+        "2026-09-23": 4,
+        "2026-09-24": 36,
+        "2026-09-25": 37,
+        "2026-09-26": 39,
+        "2026-09-27": 35,
+        "2026-09-28": 56,
+        "2026-09-29": 70,
+        "2026-09-30": 72,
+        "2026-10-01": 78,
+        "2026-10-02": 75,
+        "2026-10-03": 75,
+        "2026-10-04": 58,
+        "2026-10-05": 90,
+        "2026-10-06": 94,
+        "2026-10-07": 100,
+        "2026-10-08": 103,
+        "2026-10-09": 102,
+        "2026-10-10": 73,
+        "2026-10-11": 45,
+        "2026-10-12": 2
+      }
+    },
+    "p2": {
+      "articles": 2911,
+      "articles_with_comments_fetched": 2818,
+      "articles_without_comment_box": 93,
+      "comments": 48477,
+      "replies": 18416,
+      "replies_with_mention": 5699,
+      "users": 13834,
+      "users_in_at_least_2_articles": 5485,
+      "users_in_at_least_5_articles": 1840,
+      "comment_share_of_top_1pct_users": 0.2216,
+      "published_from": "2026-10-15T12:04:56+00:00",
+      "published_to": "2026-11-29T01:00:00+00:00",
+      "comments_per_article": {
+        "median": 6.5,
+        "mean": 17.2,
+        "max": 374,
+        "zero": 363,
+        "at_least_10": 1153,
+        "at_least_15": 888
+      },
+      "comments_within_48h_share": 0.9675,
+      "comment_count_vs_api_totalitem": [
+        48477,
+        48484
+      ],
+      "by_category": {
+        "giai-tri": {
+          "articles": 567,
+          "comments": 7296,
+          "median": 5.0,
+          "at_least_15": 132
+        },
+        "kinh-doanh": {
+          "articles": 520,
+          "comments": 9605,
+          "median": 7.5,
+          "at_least_15": 181
+        },
+        "phap-luat": {
+          "articles": 588,
+          "comments": 13749,
+          "median": 10.0,
+          "at_least_15": 245
+        },
+        "the-gioi": {
+          "articles": 574,
+          "comments": 4940,
+          "median": 3.0,
+          "at_least_15": 107
+        },
+        "thoi-su": {
+          "articles": 569,
+          "comments": 12887,
+          "median": 9.0,
+          "at_least_15": 223
+        }
+      },
+      "articles_by_publish_date": {
+        "2026-10-15": 4,
+        "2026-10-16": 35,
+        "2026-10-17": 21,
+        "2026-10-18": 19,
+        "2026-10-19": 26,
+        "2026-10-20": 24,
+        "2026-10-21": 35,
+        "2026-10-22": 40,
+        "2026-10-23": 29,
+        "2026-10-24": 22,
+        "2026-10-25": 20,
+        "2026-10-26": 39,
+        "2026-10-27": 70,
+        "2026-10-28": 65,
+        "2026-10-29": 78,
+        "2026-10-30": 67,
+        "2026-10-31": 61,
+        "2026-11-01": 43,
+        "2026-11-02": 59,
+        "2026-11-03": 78,
+        "2026-11-04": 70,
+        "2026-11-05": 68,
+        "2026-11-06": 82,
+        "2026-11-07": 67,
+        "2026-11-08": 64,
+        "2026-11-09": 89,
+        "2026-11-10": 107,
+        "2026-11-11": 105,
+        "2026-11-12": 113,
+        "2026-11-13": 94,
+        "2026-11-14": 80,
+        "2026-11-15": 57,
+        "2026-11-16": 94,
+        "2026-11-17": 101,
+        "2026-11-18": 105,
+        "2026-11-19": 100,
+        "2026-11-20": 92,
+        "2026-11-21": 79,
+        "2026-11-22": 61,
+        "2026-11-23": 105,
+        "2026-11-24": 77,
+        "2026-11-25": 94,
+        "2026-11-26": 92,
+        "2026-11-27": 77,
+        "2026-11-28": 2,
+        "2026-11-29": 1
+      }
+    }
   }
 }

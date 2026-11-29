@@ -74,7 +74,18 @@ class PoliteSession:
         robots_url = f"{scheme}://{host}/robots.txt"
         parser: Optional[urllib.robotparser.RobotFileParser]
         try:
-            resp = self._raw_get(robots_url, host, params=None)
+            resp = None
+            for attempt in range(self.max_retries + 1):   # a dropped connection is retried, not read as a ban
+                try:
+                    resp = self._raw_get(robots_url, host, params=None)
+                    break
+                except (requests.Timeout, requests.ConnectionError) as exc:
+                    if attempt == self.max_retries:
+                        raise
+                    delay = self.backoff[min(attempt, len(self.backoff) - 1)]
+                    log.warning("Fetching %s: %s; retry %d/%d in %ss", robots_url, exc, attempt + 1,
+                                self.max_retries, delay)
+                    self._sleep(delay)
             if resp.status_code >= 500:
                 # Standard practice: server error on robots.txt means "do not crawl".
                 parser = urllib.robotparser.RobotFileParser()

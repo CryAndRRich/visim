@@ -1,99 +1,99 @@
 {
   "graph": {
-    "nodes": 4196,
-    "edges": 7091,
-    "replies": 7469,
-    "reciprocity": 0.1444,
-    "largest_wcc_share": 0.9359,
-    "degree_assortativity_in_in": -0.0529,
+    "nodes": 9637,
+    "edges": 24295,
+    "replies": 25861,
+    "reciprocity": 0.1624,
+    "largest_wcc_share": 0.963,
+    "degree_assortativity_in_in": -0.0551,
     "central_users": {
       "rule": "top 5% by PageRank",
-      "users": 210,
-      "also_frequent": 95,
-      "jaccard_with_frequent": 0.183
+      "users": 482,
+      "also_frequent": 319,
+      "jaccard_with_frequent": 0.2793
     },
     "spearman": {
-      "pagerank~n_comments": 0.3976,
-      "pagerank~replies_received": 0.9541,
-      "hub~replies_sent": 0.7071,
-      "authority~replies_received": 0.7592
+      "pagerank~n_comments": 0.4957,
+      "pagerank~replies_received": 0.9519,
+      "hub~replies_sent": 0.7686,
+      "authority~replies_received": 0.8485
     }
   },
   "communities": {
-    "lcc_nodes": 3927,
-    "lcc_edges": 6429,
+    "lcc_nodes": 9280,
+    "lcc_edges": 22134,
     "methods": {
       "louvain": {
-        "communities": 38,
-        "modularity": 0.6614,
+        "communities": 41,
+        "modularity": 0.4851,
         "largest_sizes": [
-          229,
-          180,
-          174,
-          170,
-          158,
-          157,
-          150,
-          137,
-          127,
-          126
+          638,
+          587,
+          550,
+          520,
+          446,
+          405,
+          373,
+          358,
+          289,
+          272
         ],
-        "with_at_least_20_users": 38
+        "with_at_least_20_users": 41
       },
       "label_propagation": {
-        "communities": 833,
-        "modularity": 0.5182,
+        "communities": 1627,
+        "modularity": 0.384,
         "largest_sizes": [
-          90,
-          77,
-          75,
-          49,
-          43,
-          42,
-          30,
-          29,
-          27,
-          27
+          353,
+          311,
+          264,
+          150,
+          138,
+          130,
+          108,
+          71,
+          66,
+          64
         ],
-        "with_at_least_20_users": 24
+        "with_at_least_20_users": 54
       },
       "greedy_modularity": {
-        "communities": 37,
-        "modularity": 0.6559,
+        "communities": 46,
+        "modularity": 0.4828,
         "largest_sizes": [
-          339,
-          298,
-          289,
-          235,
-          230,
-          227,
-          219,
-          217,
-          183,
-          152
+          1184,
+          959,
+          953,
+          912,
+          715,
+          515,
+          469,
+          385,
+          382,
+          381
         ],
-        "with_at_least_20_users": 30
+        "with_at_least_20_users": 27
       }
     },
     "nmi": {
-      "louvain-label_propagation": 0.6596,
-      "louvain-greedy_modularity": 0.5256,
-      "label_propagation-greedy_modularity": 0.6214
+      "louvain-label_propagation": 0.5848,
+      "louvain-greedy_modularity": 0.3,
+      "label_propagation-greedy_modularity": 0.5
     }
   },
   "girvan_newman_core": {
-    "core_nodes": 148,
-    "core_edges": 513,
+    "core_nodes": 150,
+    "core_edges": 1260,
     "girvan_newman": {
-      "best_level": 54,
-      "communities": 55,
-      "modularity": 0.2327
+      "best_level": 87,
+      "communities": 88,
+      "modularity": 0.0582
     },
     "louvain_unweighted": {
-      "communities": 12,
-      "modularity": 0.4383
+      "communities": 9,
+      "modularity": 0.2614
     },
-    "nmi": 0.5363
+    "nmi": 0.4876
   },
   "seed": 42,
   "damping": 0.85

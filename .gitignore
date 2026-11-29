@@ -5,6 +5,7 @@ logs/
 tests/
 results/
 # Derived files
+data/raw/
 data/kaggle/
 
 # Python

@@ -51,7 +51,9 @@ EOF
 crawl)
     mkdir -p "$LOGS"
     log=$LOGS/crawl_$(date +%m%d_%H%M).log
-    nohup $PY -u -m src.crawler.run daily --exclude-processed --pages "$PAGES" > "$log" 2>&1 &
+    # MAX_MINUTES=<m> stops starting new work after m minutes (the thread in progress is finished)
+    nohup $PY -u -m src.crawler.run daily --exclude-processed --pages "$PAGES" \
+        ${MAX_MINUTES:+--max-minutes $MAX_MINUTES} > "$log" 2>&1 &
     echo "crawler started (pid $!); log: $log"
     echo "when it ends: $PY -m src.crawler.run stats ; rerun this stage until no article is left pending"
     ;;

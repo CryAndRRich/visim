@@ -1,10 +1,30 @@
 {
-  "created_at": "2026-10-13T13:45:05+00:00",
+  "created_at": "2026-11-29T18:09:54+00:00",
   "created_by": "src/processing/snapshot.py",
-  "articles": 1244,
-  "comments": 20468,
-  "article_ids_sha256": "6b2e3b53a0ede122e4601e5200fb136aa850749df04037ee67f0563d55ac8833",
+  "articles": 4155,
+  "comments": 68945,
+  "article_ids_sha256": "e3b95869e681388c48b7c398782122b8f0ebd9a6e726c2b4b3d01506e6520f65",
   "excluded_articles_by_status": {
-    "pending": 173
+    "pending": 114
+  },
+  "merge": {
+    "period": "p2",
+    "new_articles": 2911,
+    "new_comments": 48477,
+    "new_articles_before_min_published": 0
+  },
+  "article_ids_sha256_by_period": {
+    "p1": "6b2e3b53a0ede122e4601e5200fb136aa850749df04037ee67f0563d55ac8833",
+    "p2": "6da214bc7be28f93e3a6db0ed507ca1e90921550e4e123baf9f6a3b126b00dd3"
+  },
+  "previous": {
+    "created_at": "2026-10-13T13:45:05+00:00",
+    "created_by": "src/processing/snapshot.py",
+    "articles": 1244,
+    "comments": 20468,
+    "article_ids_sha256": "6b2e3b53a0ede122e4601e5200fb136aa850749df04037ee67f0563d55ac8833",
+    "excluded_articles_by_status": {
+      "pending": 173
+    }
   }
 }
