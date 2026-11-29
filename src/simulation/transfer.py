@@ -5,11 +5,11 @@ features a simulated thread also has: article content, the reply tree of the fir
 sentiment (no timing, no users, no user graph). It then scores the 100 simulated articles from the first K
 comments of each source, and the AUC is measured against the label of the real thread:
     real        the real first K comments (reference)
-    A, B, C     the first K simulated comments of each condition
+    A ... E     the first K simulated comments of each condition in the run
     retrieval   the first K real comments of the retrieval-baseline article (control: a similar real thread)
 Comment labels come from the final models for real and simulated comments alike (data/simulation/generated/).
-Two labels: `all` (the whole 48-hour thread, as in the main early-controversy setting) and `after_k` (only
-the comments after the K-th, so the real first K comments do not share comments with the label).
+Two labels, both with the main early-controversy definition: `all` (the whole 48-hour thread) and `after_k` (only
+the comments after the K-th, so the real first K comments do not share comments with the label; the main setting).
 
     python -m src.simulation.transfer      # -> results/simulation_eval/controversy_transfer.csv
 """
@@ -34,7 +34,6 @@ from .prompts import SIM_DIR
 
 K = cv.K
 FEATURES = cv.GROUPS["content"] + ["reply_share", "max_depth", "structural_virality"] + cv.GROUPS["sentiment"]
-SOURCES = ["real", "A", "B", "C", "retrieval"]
 
 
 def model_labelled(c: pd.DataFrame) -> pd.DataFrame:
@@ -111,7 +110,7 @@ def run(run_dir: Path) -> pd.DataFrame:
         _, threshold, info = cv.fit_predict(est, grid, tr[FEATURES].to_numpy(float), tr["y"].to_numpy(),
                                             t[FEATURES].to_numpy(float)[:1])
         model = info["fitted"]
-        for src in SOURCES:
+        for src in ["real", *sorted(set(test["source"]) - {"real", "retrieval"}), "retrieval"]:
             d = t[t["source"] == src].dropna(subset=FEATURES)
             score = model.predict_proba(d[FEATURES].to_numpy(float))[:, 1]
             m = cv.evaluate(d["y"].to_numpy(), score, (score >= threshold).astype(int))

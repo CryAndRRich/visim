@@ -1,7 +1,12 @@
 """Structural metrics of comment trees and the thread table.
 
+Threads are measured on the comments of the first 48 hours after publication (`within_48h`), so that
+articles collected at different delays after publication are comparable. `--all-comments` uses every
+collected comment (the setting of the first analyses, when 96% of the comments were within 48 hours).
+
 Usage (from the project root):
-    python -m src.features.structure     # writes data/processed/threads.parquet
+    python -m src.features.structure                  # writes data/processed/threads.parquet
+    python -m src.features.structure --all-comments
 """
 from __future__ import annotations
 
@@ -85,15 +90,19 @@ def build_threads(articles: pd.DataFrame, comments: pd.DataFrame) -> pd.DataFram
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Structural metrics")
-    parser.parse_args(argv)
+    parser.add_argument("--all-comments", action="store_true", help="use every comment, not only the first 48 hours")
+    args = parser.parse_args(argv)
     d = PROCESSED_DIR
     articles = pd.read_parquet(d / "articles.parquet", columns=["article_id", "category", "published_at"])
     comments = pd.read_parquet(d / "comments.parquet")
+    if not args.all_comments:
+        comments = comments[comments["within_48h"]]
     threads = build_threads(articles, comments)
+    threads["window"] = "all" if args.all_comments else "48h"
     threads.to_parquet(d / "threads.parquet", index=False)
     rec_cols = [c for c in threads.columns if c.startswith("rec_")]
     summary = {
-        "threads": len(threads),
+        "threads": len(threads), "window": "all" if args.all_comments else "48h",
         "reconstruction": {c[4:]: int(threads[c].sum()) for c in rec_cols},
         "median": threads[["size", "reply_ratio", "max_depth_2l", "max_depth_rec",
                            "structural_virality_2l", "structural_virality_rec"]].median().round(3).to_dict(),

@@ -185,14 +185,22 @@ def prediction_table(frame: pd.DataFrame, score: np.ndarray, pred: np.ndarray) -
 
 
 def group_masks(dev: pd.DataFrame) -> dict[str, np.ndarray]:
-    """dev ids 001-500 are a random corpus sample; E... and R... ids are strata oversampled for positives."""
+    """dev ids 001-500 are a random corpus sample and N... a random sample of the second collection period
+    (together: `random`); E..., R... and U... ids are strata chosen for positives or uncertain model scores."""
     replies = dev["parent_text"].str.strip().ne("").to_numpy()
     ids = dev["id"]
     return {
         "all": np.ones(len(dev), dtype=bool), "root": ~replies, "reply": replies,
-        "random": ids.str.isdigit().to_numpy(), "stratum_E": ids.str.startswith("E").to_numpy(),
-        "stratum_R": ids.str.startswith("R").to_numpy(),
+        "random": (ids.str.isdigit() | ids.str.startswith("N")).to_numpy(),
+        "stratum_E": ids.str.startswith("E").to_numpy(), "stratum_R": ids.str.startswith("R").to_numpy(),
+        "stratum_U": ids.str.startswith("U").to_numpy(),
     }
+
+
+def prevalence_threshold(score: np.ndarray, target_share: float) -> float:
+    """Threshold at which the share of scores at or above it equals target_share (the positive share of the
+    random dev sample). The F1 threshold of the oversampled dev labels too few corpus comments uncivil."""
+    return float(np.quantile(np.asarray(score, float), 1 - target_share))
 
 
 def metric_rows(dev: pd.DataFrame, predictions: pd.DataFrame, details: dict) -> list[dict]:
@@ -359,7 +367,10 @@ def collect() -> pd.DataFrame:
     return full
 
 
-def final_labels(config: str) -> dict:
+def final_labels(config: str, from_file: str | None = None, prevalence: bool = False) -> dict:
+    """Refit `config` (or read corpus scores `from_file`: id, score[, pred]) and write corpus_labels.csv.
+    With `prevalence` the decision threshold makes the share of positives among non-dev comments equal the
+    positive share of the random dev sample, instead of the F1 threshold."""
     hashes = data_hashes()
     dev, corpus = load_dev(TASK), load_corpus(TASK)
     mapping = dev_to_corpus_ids(TASK)
@@ -372,7 +383,17 @@ def final_labels(config: str) -> dict:
     }
     details = {}
     start = time.perf_counter()
-    if config in ("majority", "keywords"):
+    if from_file:
+        k = pd.read_csv(from_file, dtype={"id": str}, encoding=CSV_ENCODING)
+        if set(k["id"]) != set(corpus["id"]) or k["id"].duplicated().any():
+            raise ValueError(f"{from_file}: ids do not match the comment corpus")
+        k = k.set_index("id").loc[corpus["id"]]
+        score = k["score"].to_numpy(float)
+        threshold = float(json.loads(Path(from_file).with_suffix(".json").read_text())["threshold_f1"]) \
+            if Path(from_file).with_suffix(".json").exists() else 0.5
+        pred = k["pred"].astype(int).to_numpy() if "pred" in k else (score >= threshold).astype(int)
+        details = {"source_file": str(from_file), "decision_threshold": threshold}
+    elif config in ("majority", "keywords"):
         score = baseline_scores(config, train, corpus)
         pred = (score >= 0.5).astype(int)
     elif config in settings:
@@ -394,9 +415,15 @@ def final_labels(config: str) -> dict:
         score, pred = predictions["score"].to_numpy(), predictions["pred"].to_numpy()
         details = {"gpu": run["gpu"], "gpu_seconds": run["configs"][config]["seconds"]}
 
+    in_dev = corpus["id"].map(overrides).notna().to_numpy()
+    if prevalence:
+        target = float(labels(dev)[group_masks(dev)["random"]].mean())
+        threshold = prevalence_threshold(score[~in_dev], target)
+        pred = (score >= threshold).astype(int)
+        details.update({"decision_threshold": threshold, "threshold_rule": "prevalence of the random dev sample",
+                        "target_share": round(target, 4)})
     output = prediction_table(corpus, score, pred).rename(columns={"pred": "label"})
     manual = output["id"].map(overrides)
-    in_dev = manual.notna().to_numpy()
     output["label"] = manual.fillna(output["label"]).astype(int)
     if data_hashes() != hashes:
         raise ValueError("task data changed during inference")
@@ -463,7 +490,11 @@ def main(argv=None) -> int:
     commands.add_parser("kaggle-bundle", help="prepare the incivility inputs for a private Kaggle dataset")
     commands.add_parser("collect", help="score the GPU outputs and join them to the CPU ladder")
     final = commands.add_parser("final", help="refit the selected model and write corpus_labels.csv")
-    final.add_argument("--config", required=True, help="selected configuration from ladder_full.csv")
+    final.add_argument("--config", required=True, help="selected configuration from ladder_full.csv (a name for "
+                                                        "the record when --from-file is given)")
+    final.add_argument("--from-file", help="corpus scores (id, score[, pred]) from src.classifiers.finetune")
+    final.add_argument("--prevalence-threshold", action="store_true",
+                       help="threshold matching the positive share of the random dev sample")
     comparison = commands.add_parser("compare", help="paired bootstrap of two configurations on dev (A minus B)")
     comparison.add_argument("config_a")
     comparison.add_argument("config_b")
@@ -485,7 +516,7 @@ def main(argv=None) -> int:
     elif args.action == "collect":
         print(collect().to_string(columns=columns, index=False, float_format="%.4f"))
     elif args.action == "final":
-        print(json.dumps(final_labels(args.config), indent=2))
+        print(json.dumps(final_labels(args.config, args.from_file, args.prevalence_threshold), indent=2))
     elif args.action == "compare":
         print(compare(args.config_a, args.config_b).to_string(index=False))
     return 0

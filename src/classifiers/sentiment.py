@@ -407,8 +407,9 @@ def corpus_scores(config: str) -> Path:
 
 
 def final(scores_file: Path) -> dict:
-    """data/tasks/sentiment/corpus_labels.csv: id, label, score. label is the model's argmax, except for dev
-    items, which keep their dev label; score is the model's probability of that label. Also reports how
+    """data/tasks/sentiment/corpus_labels.csv: id, label, score, p_neg, p_neu, p_pos. label is the model's argmax,
+    except for dev items, which keep their dev label; score is the model's probability of that label; p_* are the
+    model's class probabilities (also for dev items). Also reports how
     often the labels agree with the argmax of every other corpus_scores_*.csv found in results/sentiment/."""
     corpus = load_corpus(TASK)
     p = proba_of(read_scores(scores_file, corpus["id"]))
@@ -419,6 +420,8 @@ def final(scores_file: Path) -> dict:
     k = k.to_numpy()
     labels = np.array(CLASSES)[k]
     out = pd.DataFrame({"id": corpus["id"], "label": labels, "score": round_scores(p[np.arange(len(k)), k])})
+    for j, col in enumerate(PROBA_COLS):          # the model's class probabilities (thread metrics use them)
+        out[col] = round_scores(p[:, j])
     path = task_dir(TASK) / "corpus_labels.csv"
     out.to_csv(path, index=False, encoding=CSV_ENCODING)
     agreement = {}

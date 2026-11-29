@@ -10,6 +10,8 @@ Usage (from the project root):
                      in 'daily' mode, comments are collected after each page round
     --max-minutes M  time budget: after M minutes no new article or comment thread is started,
                      the one in progress is finished
+    --exclude-processed  skip articles already in data/processed/articles.parquet (used to collect a second
+                     period next to the frozen data; then `python -m src.processing.snapshot --merge`)
 
 Exit codes: 0 ok, 1 unexpected error, 2 blocked by the server (HTTP 403/429), 3 another run is active.
 """
@@ -61,16 +63,25 @@ class TimeBudget:
         return True
 
 
+def processed_urls() -> set:
+    """URLs of the articles already in the frozen data (data/processed/articles.parquet)."""
+    import pandas as pd
+
+    path = config.PROJECT_ROOT / "data" / "processed" / "articles.parquet"
+    return set(pd.read_parquet(path, columns=["url"])["url"]) if path.exists() else set()
+
+
 def discover(session: PoliteSession, store: Store, categories: list, max_per_category: int = 0,
-             page: int = 1, budget: TimeBudget = None, exhausted: set = None) -> dict:
+             page: int = 1, budget: TimeBudget = None, exhausted: set = None, skip: set = frozenset()) -> dict:
     """Fetch new articles listed on page `page` of each category.
 
-    `exhausted` collects categories whose page redirected elsewhere (end of pagination).
+    `exhausted` collects categories whose page redirected elsewhere (end of pagination). URLs in `skip`
+    (articles of the frozen data) are treated as known.
     """
     budget = budget or TimeBudget()
     exhausted = exhausted if exhausted is not None else set()
     summary = {"listed": 0, "new": 0, "failed": 0, "skipped_failed": 0}
-    known = store.known_urls()
+    known = store.known_urls() | set(skip)
     for slug in categories:
         if slug in exhausted or budget.expired():
             continue
@@ -149,6 +160,8 @@ def main(argv=None) -> int:
     parser.add_argument("--pages", type=int, default=1, help="scan category pages 1..N (default 1)")
     parser.add_argument("--max-minutes", type=float, default=0,
                         help="stop starting new work after this many minutes (0 = no limit)")
+    parser.add_argument("--exclude-processed", action="store_true",
+                        help="skip articles already in data/processed/articles.parquet")
     parser.add_argument("--log-level", default="INFO")
     args = parser.parse_args(argv)
     if args.pages < 1:
@@ -184,11 +197,15 @@ def main(argv=None) -> int:
                      collect_comments(session, store, hasher, args.min_age_hours, args.limit, budget))
         else:
             exhausted: set = set()
+            skip = processed_urls() if args.exclude_processed else set()
+            if skip:
+                log.info("Skipping %d articles of the frozen data", len(skip))
             for page in range(1, args.pages + 1):
                 if budget.expired() or len(exhausted) == len(args.categories):
                     break
                 log.info("Discovery page %d summary: %s", page,
-                         discover(session, store, args.categories, args.max_per_category, page, budget, exhausted))
+                         discover(session, store, args.categories, args.max_per_category, page, budget, exhausted,
+                                  skip))
                 if args.command == "daily":
                     log.info("Comment summary after page %d: %s", page,
                              collect_comments(session, store, hasher, args.min_age_hours, args.limit, budget))

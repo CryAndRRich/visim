@@ -13,12 +13,22 @@ where it was (threads already in the file are skipped).
     python -m src.simulation.generate run --out data/simulation/generated/main     # all 100 articles
     python -m src.simulation.generate run --out data/simulation/generated/rewrite --conditions A C \\
         --titles data/simulation/rewritten_titles.csv                # headline rewrite: article_id,title
+    python -m src.simulation.generate run --out data/simulation/generated/pilot_de --articles pilot --conditions D E
+                                                                     # try conditions D and E on the pilot articles
+    python -m src.simulation.generate run --out data/simulation/generated/rewrite/neutral_r1 --conditions A C \
+        --titles data/simulation/rewritten_neutral.csv --seed-offset 1 --max-comments 30   # one replicate
     python -m src.simulation.generate run --out /tmp/x --dry-run     # threads, chunks, prompt sizes; no model
     python -m src.simulation.generate summary --out data/simulation/generated/pilot [--show ID]
                                      # statistics by condition next to the real threads; no model
 
+Condition E is written comment by comment (prompts.persona_messages): every comment of a thread has a speaker,
+one of the reader histories of personas.csv; a thread has as many distinct speakers as the real thread had
+commenters (capped by its length), the other comments go to speakers already present, in a random order fixed by
+the seed. All unfinished E threads advance together, one comment per round.
+
 Output lines: article_id, condition, title (the rewritten headline, or null), n, comments [{id, parent, text}],
-retries, failed (the problems of the last attempt, or null). <out>/run.json holds the settings.
+retries, failed (the problems of the last attempt, or null), seed_offset, speakers (condition E: persona id of each
+comment). <out>/run.json holds the settings. `--seed-offset k` (k > 0) changes every sampling seed, for replicates.
 """
 from __future__ import annotations
 
@@ -35,12 +45,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
+import numpy as np
 import pandas as pd
 
 from ..classifiers.common import CSV_ENCODING, SEED, run_info
 from ..processing.snapshot import PROCESSED_DIR
-from .prompts import (CHUNK, CONDITIONS, SCHEMA, SIM_DIR, article_inputs, messages, near_duplicate, strip_ids,
-                      text_key, validate)
+from .prompts import (CHUNK, CHUNKED, CONDITIONS, SCHEMA, SIM_DIR, SINGLE_SCHEMA, article_inputs, messages,
+                      near_duplicate, persona_histories, persona_messages, strip_ids, text_key, validate,
+                      validate_single)
 
 MODEL = "Qwen/Qwen2.5-7B-Instruct"
 TEMPERATURE = 0.8
@@ -64,6 +76,8 @@ class Thread:
     ids_stripped: int = 0
     attempt: int = 0            # attempts at the current chunk
     failed: list | None = None
+    seed_offset: int = 0
+    speakers: list | None = None
 
     @property
     def key(self) -> tuple:
@@ -74,14 +88,32 @@ class Thread:
         return self.failed is not None or len(self.comments) >= self.article["n"]
 
     def record(self) -> dict:
-        return {"article_id": self.article["article_id"], "condition": self.condition, "title": self.title,
-                "n": self.article["n"], "comments": self.comments, "retries": self.retries,
-                "ids_stripped": self.ids_stripped, "failed": self.failed}
+        out = {"article_id": self.article["article_id"], "condition": self.condition, "title": self.title,
+               "n": self.article["n"], "comments": self.comments, "retries": self.retries,
+               "ids_stripped": self.ids_stripped, "failed": self.failed, "seed_offset": self.seed_offset}
+        if self.speakers is not None:
+            out["speakers"] = self.speakers[:len(self.comments)]
+        return out
 
 
 def chunk_seed(thread: Thread, start: int) -> int:
     text = f"{SEED}|{thread.article['article_id']}|{thread.condition}|{thread.title}|{start}|{thread.attempt}"
+    if thread.seed_offset:            # replicates; offset 0 keeps the seeds of the first runs
+        text += f"|r{thread.seed_offset}"
     return int(hashlib.sha256(text.encode()).hexdigest()[:8], 16)
+
+
+def assign_speakers(article: dict, personas: list[str], seed_offset: int = 0) -> list[str]:
+    """Persona id of every comment: n_users distinct personas (capped by the thread length and the pool), the
+    remaining comments given to personas already in the thread, all in a seeded random order."""
+    n = article["n"]
+    k = max(1, min(article.get("n_users") or n, n, len(personas)))
+    rng = np.random.default_rng(int(hashlib.sha256(f"{SEED}|{article['article_id']}|{seed_offset}".encode())
+                                    .hexdigest()[:8], 16))
+    distinct = list(rng.choice(personas, k, replace=False))
+    order = distinct + list(rng.choice(distinct, n - k, replace=True))
+    rng.shuffle(order)
+    return [str(x) for x in order]
 
 
 def chunk_schema(start: int, count: int) -> dict:
@@ -155,6 +187,48 @@ def run_rounds(threads: list[Thread], complete: Complete, on_finish: Callable[[T
             f"{done}/{len(threads)} threads finished; problems so far {dict(reasons.most_common(4))}")
 
 
+def run_single_rounds(threads: list[Thread], complete: Complete, histories: dict[str, list[str]],
+                      on_finish: Callable[[Thread], None] = lambda t: None, log: Callable[[str], None] = print,
+                      reasons: Counter | None = None) -> None:
+    """Condition E: advance every unfinished thread by one comment per round until all are finished."""
+    round_no = 0
+    reasons = Counter() if reasons is None else reasons
+    while True:
+        active = [t for t in threads if not t.finished]
+        if not active:
+            return
+        round_no += 1
+        convs, seeds = [], []
+        for t in active:
+            speaker = t.speakers[len(t.comments)]
+            convs.append(persona_messages(t.article, histories[speaker], t.comments, title=t.title))
+            seeds.append(chunk_seed(t, len(t.comments) + 1))
+        began = time.time()
+        raws = complete(convs, seeds, [SINGLE_SCHEMA] * len(active))
+        bad = 0
+        for t, raw in zip(active, raws):
+            c, problems = validate_single(raw, {x["id"] for x in t.comments}, [x["text"] for x in t.comments])
+            for problem in problems:
+                reasons[PROBLEM_AT.sub("", problem).strip()] += 1
+            if problems:
+                bad += 1
+                t.retries += 1
+                t.attempt += 1
+                if t.attempt > RETRIES:
+                    t.failed = problems[:5]
+            else:
+                text, stripped = strip_ids(c["text"])
+                t.ids_stripped += stripped
+                t.comments.append({"id": f"c{len(t.comments) + 1}", "parent": c["parent"], "text": text})
+                t.attempt = 0
+            if t.finished:
+                on_finish(t)
+        if round_no % 10 == 0 or not any(not t.finished for t in threads):
+            done = sum(t.finished for t in threads)
+            log(f"round {round_no}: {len(active)} comments, {bad} rejected, {time.time() - began:.0f} s; "
+                f"{done}/{len(threads)} threads finished; problems so far {dict(reasons.most_common(4))}")
+
+
 def prefer_ipv4() -> None:
     """Try IPv4 addresses first: on a host whose IPv6 has no route out, Python otherwise waits on IPv6."""
     original = socket.getaddrinfo
@@ -166,7 +240,7 @@ def prefer_ipv4() -> None:
 
 
 def vllm_complete(model: str, gpu_memory: float, max_model_len: int, use_schema: bool,
-                  repetition_penalty: float = 1.0) -> tuple[Complete, dict]:
+                  repetition_penalty: float = 1.0, temperature: float = TEMPERATURE) -> tuple[Complete, dict]:
     # FlashInfer's top-k/top-p sampler compiles its kernel at start-up and needs nvcc (a CUDA toolkit), which a
     # server with only the driver lacks; PyTorch's sampler needs nothing and costs little for a 7B model
     os.environ.setdefault("VLLM_USE_FLASHINFER_SAMPLER", "0")
@@ -184,11 +258,12 @@ def vllm_complete(model: str, gpu_memory: float, max_model_len: int, use_schema:
         def constrain(schema):
             return {"guided_decoding": GuidedDecodingParams(json=schema)}
 
-    llm = LLM(model=model, dtype="bfloat16", max_model_len=max_model_len, gpu_memory_utilization=gpu_memory,
-              seed=SEED)
+    quantized = any(q in model.lower() for q in ("awq", "gptq"))   # quantized checkpoints keep their own dtype
+    llm = LLM(model=model, dtype="auto" if quantized else "bfloat16", max_model_len=max_model_len,
+              gpu_memory_utilization=gpu_memory, seed=SEED)
 
     def complete(conversations, seeds, schemas):
-        params = [SamplingParams(temperature=TEMPERATURE, top_p=TOP_P, max_tokens=MAX_TOKENS, seed=s,
+        params = [SamplingParams(temperature=temperature, top_p=TOP_P, max_tokens=MAX_TOKENS, seed=s,
                                  repetition_penalty=repetition_penalty,
                                  **(constrain(sc) if use_schema else {}))
                   for s, sc in zip(seeds, schemas)]
@@ -199,12 +274,18 @@ def vllm_complete(model: str, gpu_memory: float, max_model_len: int, use_schema:
 
 
 def build_threads(args) -> list[Thread]:
-    arts = article_inputs()
+    arts = article_inputs(getattr(args, "articles", "articles"))
+    if getattr(args, "max_comments", None):
+        arts = [{**a, "n": min(a["n"], args.max_comments)} for a in arts]
     titles = {}
     if args.titles:
         t = pd.read_csv(args.titles, dtype={"article_id": str}, encoding=CSV_ENCODING)
         titles = dict(zip(t["article_id"], t["title"]))
         arts = [a for a in arts if a["article_id"] in titles]
+    ids_from = getattr(args, "ids_from", None) or []
+    if ids_from:
+        args.ids = sorted(set(args.ids or []) | {x for f in ids_from for x in pd.read_csv(
+            f, dtype={"article_id": str}, encoding=CSV_ENCODING)["article_id"]})
     if args.ids:
         missing = set(args.ids) - {a["article_id"] for a in arts}
         if missing:
@@ -212,7 +293,14 @@ def build_threads(args) -> list[Thread]:
         arts = [a for a in arts if a["article_id"] in set(args.ids)]
     if args.limit:
         arts = arts[:args.limit]
-    return [Thread(a, c, titles.get(a["article_id"])) for a in arts for c in args.conditions]
+    offset = getattr(args, "seed_offset", 0) or 0
+    threads = [Thread(a, c, titles.get(a["article_id"]), seed_offset=offset) for a in arts for c in args.conditions]
+    if any(t.condition == "E" for t in threads):
+        personas = sorted(persona_histories())
+        for t in threads:
+            if t.condition == "E":
+                t.speakers = assign_speakers(t.article, personas, offset)
+    return threads
 
 
 def run(args) -> int:
@@ -224,22 +312,25 @@ def run(args) -> int:
         with open(path, encoding="utf-8") as f:
             done = {(r["article_id"], r["condition"]) for r in map(json.loads, f)}
     todo = [t for t in threads if t.key not in done]
-    chunks = sum(-(-t.article["n"] // CHUNK) for t in todo)
+    chunks = sum(-(-t.article["n"] // CHUNK) if t.condition in CHUNKED else t.article["n"] for t in todo)
     print(f"{len(threads)} threads ({len(done)} already in {path}); to do {len(todo)} threads, "
-          f"{sum(t.article['n'] for t in todo)} comments, {chunks} chunks", flush=True)
+          f"{sum(t.article['n'] for t in todo)} comments, {chunks} calls", flush=True)
     if args.dry_run:
-        for t in todo[:3]:
-            words = len(messages(t.article, t.condition, title=t.title)[1]["content"].split())
-            print(f"  {t.key}: n={t.article['n']}, first prompt {words} words")
+        histories = persona_histories() if any(t.condition == "E" for t in todo) else {}
+        for t in todo[:3] + [t for t in todo if t.condition == "E"][:1]:
+            msg = (persona_messages(t.article, histories[t.speakers[0]], [], title=t.title) if t.condition == "E"
+                   else messages(t.article, t.condition, title=t.title))
+            print(f"  {t.key}: n={t.article['n']}, first prompt {len(msg[1]['content'].split())} words")
         return 0
     if not todo:
         return 0
     prefer_ipv4()
     began = time.time()
     complete, versions = vllm_complete(args.model, args.gpu_memory, args.max_model_len, not args.no_schema,
-                                      args.repetition_penalty)
+                                      args.repetition_penalty, args.temperature)
     out.mkdir(parents=True, exist_ok=True)
-    settings = {**run_info(), **versions, "model": args.model, "temperature": TEMPERATURE, "top_p": TOP_P,
+    settings = {**run_info(), **versions, "model": args.model, "temperature": args.temperature, "top_p": TOP_P,
+                "articles": args.articles, "seed_offset": args.seed_offset, "max_comments": args.max_comments,
                 "max_tokens": MAX_TOKENS, "repetition_penalty": args.repetition_penalty, "chunk": CHUNK, "retries": RETRIES, "schema": not args.no_schema,
                 "conditions": args.conditions, "titles": args.titles, "threads": len(threads)}
     (out / "run.json").write_text(json.dumps(settings, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -249,7 +340,13 @@ def run(args) -> int:
             f.write(json.dumps(t.record(), ensure_ascii=False) + "\n")
             f.flush()
         reasons = Counter()
-        run_rounds(todo, complete, on_finish=save, log=lambda m: print(m, flush=True), reasons=reasons)
+        chunked = [t for t in todo if t.condition in CHUNKED]
+        single = [t for t in todo if t.condition not in CHUNKED]
+        if chunked:
+            run_rounds(chunked, complete, on_finish=save, log=lambda m: print(m, flush=True), reasons=reasons)
+        if single:
+            run_single_rounds(single, complete, persona_histories(), on_finish=save,
+                              log=lambda m: print(m, flush=True), reasons=reasons)
 
     with open(path, encoding="utf-8") as f:
         records = [json.loads(line) for line in f]
@@ -333,6 +430,7 @@ def main(argv=None) -> int:
     r.add_argument("--out", required=True)
     r.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=CONDITIONS)
     r.add_argument("--ids", nargs="+", help="only these article ids")
+    r.add_argument("--ids-from", nargs="+", help="only the article ids listed in these CSV files (column article_id)")
     r.add_argument("--limit", type=int, help="only the first N articles")
     r.add_argument("--titles", help="CSV article_id,title: generate with these headlines (rewrite scenario)")
     r.add_argument("--model", default=MODEL)
@@ -340,6 +438,11 @@ def main(argv=None) -> int:
     r.add_argument("--max-model-len", type=int, default=MAX_MODEL_LEN)
     r.add_argument("--no-schema", action="store_true", help="no constrained JSON decoding")
     r.add_argument("--repetition-penalty", type=float, default=1.0)
+    r.add_argument("--temperature", type=float, default=TEMPERATURE)
+    r.add_argument("--articles", default="articles", choices=["articles", "pilot"],
+                   help="data/simulation/articles.csv (evaluated) or pilot.csv (prompt trials)")
+    r.add_argument("--seed-offset", type=int, default=0, help="k > 0: other sampling seeds (replicates)")
+    r.add_argument("--max-comments", type=int, help="cap the comments per thread (rewrite scenario)")
     r.add_argument("--dry-run", action="store_true")
     s = sub.add_parser("summary", help="per-condition thread statistics of a run next to the real threads")
     s.add_argument("--out", required=True)

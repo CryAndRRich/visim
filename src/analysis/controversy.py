@@ -1,12 +1,24 @@
-"""Early controversy prediction: from the first k comments of a thread, predict whether the thread ends
-up controversial.
+"""Early controversy prediction: from the first k comments of a thread, predict whether the rest of the thread
+turns controversial.
 
-Label: controversy = mean of the z-scores of p_neg and reply_ratio over the comments of the first 48 hours;
-the top 25% of threads are controversial. Means, standard deviations and the 75th percentile are taken on
-the training articles only and applied to the test articles.
+Label (main setting): computed only from the comments of the first 48 hours that come after the first k, so the
+label shares no comment with the features (articles need at least k + LATER_MIN comments). Definitions:
+    conflict      mean of the z-scores of neg_reply_share (share of the replies labelled negative) and reply_ratio
+                  (default: readers arguing with each other)
+    combined      mean of the z-scores of p_neg and reply_ratio (the first definition)
+    p_neg, reply_ratio  one of the two
+    volume        log1p of the number of comments after the first k (engagement; articles need only k comments)
+The top 25% of threads are positive. Means, standard deviations and the 75th percentile come from the training
+articles only. `--label-full` computes the label on the whole 48-hour thread, first k comments included (the
+first setting; it overlaps with the features and shows how much of the score that overlap explains).
 
-Articles: those with at least k comments in the first 48 hours. Split by publication time: the earliest 75%
-train (5-fold CV inside for hyperparameters and the F1 threshold), the latest 25% test, scored once.
+Articles: those with enough comments in the first 48 hours. Split by publication time: the earliest 75% for
+development, the latest 25% held out and scored once. Two evaluations:
+    rolling       the development articles in ROLL_BLOCKS time blocks; fold i trains on blocks 1..i and tests on
+                  block i + 1 (expanding window). Mean and standard deviation of AUC over the folds: a stable
+                  estimate that does not rest on one small test set.
+    held-out      train on all development articles (5-fold CV inside for hyperparameters and the F1 threshold),
+                  test on the held-out articles once; bootstrap intervals and paired bootstrap against the baseline.
 
 Features (first k comments by time):
     content     clickbait score, category, title length (words), publication hour
@@ -14,23 +26,31 @@ Features (first k comments by time):
                 users, log hours from publication to the k-th comment, log mean gap between comments
     graph       share of frequent users, share of central users, mean PageRank and authority of the early
                 commenters, from the user graphs rebuilt on the training articles only
+    history     the early commenters' own past: share with earlier comments, mean log number of earlier comments,
+                and their earlier p_neg, p_uncivil and reply share, from comments on training articles published
+                before the article (never the article itself)
     sentiment   p_neg, p_uncivil, polarization of the early comments (labels from corpus_labels.csv)
     text        TF-IDF of the early comments joined (ladder only, not a feature group)
+    embedding   PCA (fit on train) of the mean E5 vector of the early comments (ladder only; needs
+                data/processed/article_embeddings.npz)
 
 Models: majority; single features as scores (hours to the k-th comment, early p_neg, early reply share;
 sign chosen on train); logistic regression; random forest; HistGradientBoosting (3 seeds for the
-stochastic ones, probabilities averaged, mean +- std over seeds reported); TF-IDF + LR; TF-IDF + features.
-Metrics on test: ROC-AUC, PR-AUC, F1 of the controversial class with 95% bootstrap intervals; paired
-bootstrap of the AUC difference against the main baseline (hours to the k-th comment).
+stochastic ones, probabilities averaged, mean +- std over seeds reported); TF-IDF + LR; TF-IDF + features;
+LR + embedding. Metrics on test: ROC-AUC, PR-AUC, F1 of the positive class with 95% bootstrap intervals;
+paired bootstrap of the AUC difference against the main baseline (hours to the k-th comment).
 
-Ablations (LR, RF, HGB): feature groups (each alone, all, all minus each), tree version, k = 5/10/20 on the
-same articles (at least 20 comments), label definition (top 20/25/33%, p_neg only, reply_ratio only),
-random split instead of time split. Interpretation: LR coefficients, permutation importance on test.
+Ablations (LR, RF, HGB on the held-out split; LR also with rolling CV): feature groups (each alone, all, all
+minus each), tree version, k = 5/10/20 on the same articles (at least 20 comments + LATER_MIN), label definition
+and top share, random split instead of time split. Interpretation: LR coefficients, permutation importance.
 
 Usage (from the project root):
-    python -m src.analysis.controversy                   # writes results/controversy/ (about 40 min on CPU)
-    python -m src.analysis.controversy --skip-ablations  # model ladder only (about 3 min)
-    python -m src.analysis.controversy --skip-ablations --label-after-k   # label without the early comments
+    python -m src.analysis.controversy                       # main setting -> results/controversy/
+    python -m src.analysis.controversy --skip-ablations      # ladders and rolling CV only
+    python -m src.analysis.controversy --label-full          # -> results/controversy/full_label/
+    python -m src.analysis.controversy --label volume        # -> results/controversy/label_volume/
+    python -m src.analysis.controversy --legacy --period p1  # first setting on the first period (regression check:
+                                                             # whole-thread combined label, no history group)
 """
 from __future__ import annotations
 
@@ -49,6 +69,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
+from sklearn.decomposition import PCA
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_predict, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
@@ -67,24 +88,40 @@ TOP = 0.25
 TRAIN_SHARE = 0.75
 LATER_MIN = 5  # comments after the first k needed when the label leaves the early comments out
 SEEDS = [42, 43, 44]
+ROLL_BLOCKS = 6
+EMBED_DIMS = 16
+DEFINITION = "conflict"
 CATEGORIES = ["giai-tri", "kinh-doanh", "phap-luat", "the-gioi", "thoi-su"]
 GROUPS = {
     "content": ["clickbait_score", "title_words", "hour"] + [f"cat_{c}" for c in CATEGORIES],
     "structure": ["reply_share", "max_depth", "structural_virality", "n_users", "log_hours_to_k", "log_mean_gap"],
     "graph": ["share_frequent", "share_central", "mean_pagerank", "mean_authority"],
+    "history": ["hist_share", "hist_log_n", "hist_p_neg", "hist_p_uncivil", "hist_reply_share"],
     "sentiment": ["p_neg", "p_uncivil", "polarization"],
 }
 ALL = [f for g in GROUPS.values() for f in g]
+LEGACY_GROUPS = ["content", "structure", "graph", "sentiment"]
+
+
+def use_legacy_groups() -> None:
+    """The feature set of the first analyses (no history group)."""
+    GROUPS.pop("history", None)
+    ALL[:] = [f for g in LEGACY_GROUPS for f in GROUPS[g]]
 BASELINES = {"hours_to_k": "log_hours_to_k", "early_p_neg": "p_neg", "early_reply_share": "reply_share"}
 
 
 # ------------------------------------------------------------------------------------------- data
 
-def load() -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Articles (with clickbait score) and labelled comments of the first 48 hours, sorted by time."""
-    a = pd.read_parquet(PROCESSED_DIR / "articles.parquet",
-                        columns=["article_id", "category", "title", "published_at", "comments_status"])
+def load(period: str | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Articles (with clickbait score) and labelled comments of the first 48 hours, sorted by time; optionally
+    only the articles of one collection period."""
+    a = pd.read_parquet(PROCESSED_DIR / "articles.parquet")
+    a = a[[x for x in ["article_id", "category", "title", "published_at", "comments_status", "period"] if x in a]]
     a = a[a["comments_status"] == "done"].drop(columns="comments_status")
+    if "period" not in a:
+        a["period"] = "p1"
+    if period:
+        a = a[a["period"] == period]
     a["article_id"] = a["article_id"].astype(str)
     cb = pd.read_csv(TASKS_DIR / "clickbait" / "corpus_labels.csv", dtype={"id": str}, encoding=CSV_ENCODING)
     a = a.merge(cb.rename(columns={"id": "article_id", "score": "clickbait_score"})[["article_id", "clickbait_score"]],
@@ -93,24 +130,35 @@ def load() -> tuple[pd.DataFrame, pd.DataFrame]:
     c = labelled_comments()
     c = c[c["within_48h"]].copy()
     c["article_id"] = c["article_id"].astype(str)
+    c = c[c["article_id"].isin(set(a["article_id"]))]
     c["created"] = pd.to_datetime(c["created_at"], utc=True)
     c = c.sort_values(["article_id", "created", "comment_id"]).reset_index(drop=True)
     return a, c
 
 
 def thread_labels(c: pd.DataFrame, skip: int = 0) -> pd.DataFrame:
-    """p_neg and reply_ratio over the 48-hour thread, leaving out the first `skip` comments."""
+    """p_neg, reply_ratio and the negative share of the replies over the 48-hour thread, leaving out the first
+    `skip` comments (n_48h counts the comments left)."""
     if skip:
         c = c[c.groupby("article_id").cumcount() >= skip]
+    c = c.assign(_neg=(c["sentiment"] == "neg").astype(float), _reply=c["is_reply"].astype(float))
+    c = c.assign(_neg_reply=c["_neg"] * c["_reply"])
     g = c.groupby("article_id")
-    return pd.DataFrame({"n_48h": g.size(), "full_p_neg": g["sentiment"].apply(lambda s: (s == "neg").mean()),
-                         "full_reply_ratio": g["is_reply"].mean()}).reset_index()
+    out = pd.DataFrame({"n_48h": g.size(), "full_p_neg": g["_neg"].mean(), "full_reply_ratio": g["_reply"].mean()})
+    replies = g["_reply"].sum()
+    out["full_neg_reply"] = (g["_neg_reply"].sum() / replies.where(replies > 0)).fillna(0.0)
+    return out.reset_index()
 
 
-def make_label(frame: pd.DataFrame, train: np.ndarray, definition: str = "combined", top: float = TOP) -> np.ndarray:
+LABEL_COLUMNS = {"conflict": ["full_neg_reply", "full_reply_ratio"], "combined": ["full_p_neg", "full_reply_ratio"],
+                 "p_neg": ["full_p_neg"], "reply_ratio": ["full_reply_ratio"], "volume": ["log_n_after"]}
+
+
+def make_label(frame: pd.DataFrame, train: np.ndarray, definition: str = DEFINITION, top: float = TOP) -> np.ndarray:
     """1 for the top `top` share of threads by the controversy score; statistics from train rows only."""
-    cols = {"combined": ["full_p_neg", "full_reply_ratio"], "p_neg": ["full_p_neg"],
-            "reply_ratio": ["full_reply_ratio"]}[definition]
+    if definition == "volume":
+        frame = frame.assign(log_n_after=np.log1p(frame["n_48h"].fillna(0)))
+    cols = LABEL_COLUMNS[definition]
     tr = frame.loc[train, cols]
     z = (frame[cols] - tr.mean()) / tr.std(ddof=0)
     score = z.mean(axis=1)
@@ -167,6 +215,59 @@ def graph_features(f: pd.DataFrame, c: pd.DataFrame, train_ids: set) -> pd.DataF
     return pd.concat([f.drop(columns=[x for x in g.columns if x in f.columns]), g], axis=1)
 
 
+def history_features(f: pd.DataFrame, c: pd.DataFrame, train_ids: set) -> pd.DataFrame:
+    """For each article, the early commenters' comments on training articles published strictly before it."""
+    pub = f.set_index("article_id")["published"]
+    tc = c[c["article_id"].isin(train_ids)]
+    art_pub = tc["article_id"].map(dict(zip(f["article_id"], f["published"])))
+    if art_pub.isna().any():          # training articles outside f (not enough comments): their own time
+        extra = c.drop_duplicates("article_id").set_index("article_id")["created"]
+        art_pub = art_pub.fillna(tc["article_id"].map(extra))
+    epoch = pd.Timestamp("1970-01-01", tz="UTC")
+    tc = tc.assign(_t=((pd.to_datetime(art_pub, utc=True) - epoch) // pd.Timedelta(1, "ns")).to_numpy("int64"), _neg=(tc["sentiment"] == "neg").astype(float),
+                   _unc=tc["uncivil"].astype(float), _rep=tc["is_reply"].astype(float)).sort_values("_t")
+    prior = {u: (g["_t"].to_numpy(), np.cumsum(g[["_neg", "_unc", "_rep"]].to_numpy(), 0))
+             for u, g in tc.groupby("user_hash")}
+    base = tc[["_neg", "_unc", "_rep"]].mean().to_numpy() if len(tc) else np.zeros(3)
+    rows = []
+    for aid, users in zip(f["article_id"], f["early_users"]):
+        t = (pub[aid] - epoch) // pd.Timedelta(1, "ns")
+        counts, sums = [], []
+        for u in users:
+            times, cum = prior.get(u, (np.array([], "int64"), None))
+            n = int(np.searchsorted(times, t, side="left"))
+            counts.append(n)
+            if n:
+                sums.append(cum[n - 1] / n)
+        rate = np.mean(sums, 0) if sums else base
+        rows.append({"hist_share": float(np.mean([n > 0 for n in counts])),
+                     "hist_log_n": float(np.mean(np.log1p(counts))), "hist_p_neg": float(rate[0]),
+                     "hist_p_uncivil": float(rate[1]), "hist_reply_share": float(rate[2])})
+    h = pd.DataFrame(rows, index=f.index)
+    return pd.concat([f.drop(columns=[x for x in h.columns if x in f.columns]), h], axis=1)
+
+
+def embedding_matrix(f: pd.DataFrame) -> np.ndarray | None:
+    """Mean E5 vector of the first comments of each article (None without the embeddings file)."""
+    from ..features.embeddings import ARTICLE_VECTORS, load_article_vectors
+    if not ARTICLE_VECTORS.exists():
+        return None
+    ids, _, early = load_article_vectors()
+    pos = {a: i for i, a in enumerate(ids)}
+    if not f["article_id"].isin(pos).all():
+        return None
+    return early[[pos[a] for a in f["article_id"]]]
+
+
+def split_features(f: pd.DataFrame, c: pd.DataFrame, train: np.ndarray) -> pd.DataFrame:
+    """Features that depend on which articles are training articles: user graphs and commenter history."""
+    ids = set(f.loc[train, "article_id"])
+    f = graph_features(f, c, ids)
+    if "history" in GROUPS:
+        f = history_features(f, c, ids)
+    return f
+
+
 def time_split(f: pd.DataFrame) -> np.ndarray:
     order = f["published"].rank(method="first").to_numpy()
     return order <= int(round(TRAIN_SHARE * len(f)))
@@ -180,21 +281,32 @@ def random_split(f: pd.DataFrame, y_hint: np.ndarray) -> np.ndarray:
     return mask
 
 
-def prepare(a, c, k: int, split: str = "time", min_comments: int | None = None, tree: str = "rec",
-            label: str = "combined", top: float = TOP, label_after_k: bool = False
-            ) -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
-    """Feature frame, label vector and train mask for one configuration. With label_after_k the label uses
-    only the comments after the first k (articles need at least k + LATER_MIN comments), so the label
-    does not share comments with the features."""
-    f = early_features(a, c, k, max(min_comments or 0, k + LATER_MIN if label_after_k else 0))
+def base_frame(a, c, k: int, min_comments: int | None = None, tree: str = "rec", label: str = DEFINITION,
+               label_after_k: bool = True) -> pd.DataFrame:
+    """Early features and label statistics, before the split-dependent features. With label_after_k the label
+    uses only the comments after the first k (articles need at least k + LATER_MIN comments, except for the
+    volume label), so the label does not share comments with the features."""
+    later = LATER_MIN if label != "volume" else 0
+    f = early_features(a, c, k, max(min_comments or 0, k + later if label_after_k else 0))
     f = f.merge(thread_labels(c, k if label_after_k else 0), on="article_id", how="left").reset_index(drop=True)
+    f["n_48h"] = f["n_48h"].fillna(0)
+    for col in ("full_p_neg", "full_reply_ratio", "full_neg_reply"):
+        f[col] = f[col].fillna(0.0)
     f["max_depth"], f["structural_virality"] = f[f"max_depth_{tree}"], f[f"structural_virality_{tree}"]
+    return f
+
+
+def prepare(a, c, k: int, split: str = "time", min_comments: int | None = None, tree: str = "rec",
+            label: str = DEFINITION, top: float = TOP, label_after_k: bool = True
+            ) -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
+    """Feature frame, label vector and train mask (held-out split) for one configuration."""
+    f = base_frame(a, c, k, min_comments, tree, label, label_after_k)
     if split == "time":
         train = time_split(f)
-    else:  # stratify the random split on the combined label computed on all rows
+    else:  # stratify the random split on the label computed on all rows
         hint = make_label(f, np.ones(len(f), bool), label, top)
         train = random_split(f, hint)
-    f = graph_features(f, c, set(f.loc[train, "article_id"]))
+    f = split_features(f, c, train)
     y = make_label(f, train, label, top)
     return f, y, train
 
@@ -314,13 +426,77 @@ def ladder(f, y, train) -> tuple[pd.DataFrame, dict, dict]:
         m, s = run_text(f, y, train, wf)
         rows.append({"level": "text", "model": name, **m})
         scores[name] = s
+    emb = embedding_matrix(f)
+    if emb is not None:
+        m, s = run_embedding(f, y, train, emb)
+        rows.append({"level": "text", "model": "embedding_plus_features_lr", **m})
+        scores["embedding_plus_features_lr"] = s
     return pd.DataFrame(rows), scores, fitted
 
 
+def run_embedding(f, y, train, emb: np.ndarray) -> tuple[dict, np.ndarray]:
+    """LR on the features plus EMBED_DIMS principal components of the early-comment vectors (PCA fit on train)."""
+    pca = PCA(EMBED_DIMS, random_state=SEED).fit(emb[train])
+    x = np.hstack([f[ALL].to_numpy(float), pca.transform(emb)])
+    est, grid = tabular("lr")
+    score, t, info = fit_predict(est, grid, x[train], y[train], x[~train])
+    m = evaluate(y[~train], score, (score >= t).astype(int))
+    m.update({"threshold": round(t, 4), "cv_auc": info["cv_auc"], "params": json.dumps(info["params"])})
+    return m, score
+
+
+def rolling(a, c, k: int = K, label: str = DEFINITION, label_after_k: bool = True, top: float = TOP,
+            groups: dict | None = None) -> pd.DataFrame:
+    """Expanding-window evaluation on the development articles (the earliest TRAIN_SHARE): ROLL_BLOCKS time
+    blocks, fold i trains on blocks 1..i and tests on block i + 1. Baselines and LR / RF / HGB (seed 42) on all
+    features, plus LR on each feature-group configuration in `groups`. One row per fold and model."""
+    f0 = base_frame(a, c, k, label=label, label_after_k=label_after_k)
+    f0 = f0[time_split(f0)].sort_values("published").reset_index(drop=True)
+    block = np.minimum((np.arange(len(f0)) * ROLL_BLOCKS) // len(f0), ROLL_BLOCKS - 1)
+    rows = []
+    for i in range(1, ROLL_BLOCKS):
+        sub = f0[block <= i].reset_index(drop=True)
+        train = (block[block <= i] < i)
+        sub = split_features(sub, c, train)
+        y = make_label(sub, train, label, top)
+        if len(np.unique(y[~train])) < 2 or len(np.unique(y[train])) < 2:
+            continue
+        info = {"fold": i, "n_train": int(train.sum()), "n_test": int((~train).sum()),
+                "test_positive_share": round(float(y[~train].mean()), 3)}
+        for name, feat in BASELINES.items():
+            m, _ = run_baseline(feat, sub, y, train)
+            rows.append({**info, "model": name, "features": "single", "auc": m["auc"], "pr_auc": m["pr_auc"]})
+        for name in ("lr", "rf", "hgb"):
+            est, grid = tabular(name, SEED)
+            x = sub[ALL].to_numpy(float)
+            score, _, _ = fit_predict(est, grid, x[train], y[train], x[~train])
+            rows.append({**info, "model": name, "features": "all", "auc": roc_auc_score(y[~train], score),
+                         "pr_auc": average_precision_score(y[~train], score)})
+        for cfg, cols in (groups or {}).items():
+            est, grid = tabular("lr")
+            x = sub[cols].to_numpy(float)
+            score, _, _ = fit_predict(est, grid, x[train], y[train], x[~train])
+            rows.append({**info, "model": "lr", "features": cfg, "auc": roc_auc_score(y[~train], score),
+                         "pr_auc": average_precision_score(y[~train], score)})
+    return pd.DataFrame(rows)
+
+
+def rolling_summary(r: pd.DataFrame) -> pd.DataFrame:
+    """Mean and standard deviation over folds; for every model, the mean fold-wise AUC gain over hours_to_k."""
+    if r.empty:
+        return r
+    base = r[r["model"] == "hours_to_k"].set_index("fold")["auc"]
+    r = r.assign(gain_vs_hours_to_k=r["auc"] - r["fold"].map(base))
+    g = r.groupby(["model", "features"])
+    out = pd.DataFrame({"folds": g.size(), "auc_mean": g["auc"].mean(), "auc_std": g["auc"].std(ddof=1),
+                        "pr_auc_mean": g["pr_auc"].mean(), "gain_mean": g["gain_vs_hours_to_k"].mean(),
+                        "gain_std": g["gain_vs_hours_to_k"].std(ddof=1),
+                        "gain_positive_folds": g["gain_vs_hours_to_k"].apply(lambda v: int((v > 0).sum()))})
+    return out.reset_index().sort_values("auc_mean", ascending=False)
+
+
 def group_ablation(f, y, train) -> pd.DataFrame:
-    configs = {f"only_{g}": cols for g, cols in GROUPS.items()}
-    configs["all"] = ALL
-    configs.update({f"all_minus_{g}": [x for x in ALL if x not in cols] for g, cols in GROUPS.items()})
+    configs = group_configs()
     rows = []
     for cfg, cols in configs.items():
         for name in ("lr", "rf", "hgb"):
@@ -329,10 +505,18 @@ def group_ablation(f, y, train) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def design_ablation(a, c) -> pd.DataFrame:
+def group_configs() -> dict:
+    configs = {f"only_{g}": cols for g, cols in GROUPS.items()}
+    configs["all"] = list(ALL)
+    configs.update({f"all_minus_{g}": [x for x in ALL if x not in cols] for g, cols in GROUPS.items()})
+    return configs
+
+
+def design_ablation(a, c, label: str = DEFINITION, label_after_k: bool = True) -> pd.DataFrame:
     rows = []
 
     def add(kind, value, **kw):
+        kw = {"label": label, "label_after_k": label_after_k, **kw}
         f, y, train = prepare(a, c, **kw)
         for name in ("lr", "rf", "hgb"):
             m, _, _ = run_tabular(name, f, y, train, ALL)
@@ -346,8 +530,10 @@ def design_ablation(a, c) -> pd.DataFrame:
         add("k (articles with >= 20 comments)", k, k=k, min_comments=20)
     for top in (0.20, 0.25, 0.33):
         add("label top share", top, k=K, top=top)
-    for definition in ("p_neg", "reply_ratio"):
-        add("label definition", definition, k=K, label=definition)
+    for definition in LABEL_COLUMNS:
+        if definition != label:
+            add("label definition", definition, k=K, label=definition)
+    add("label window", "whole thread (overlaps the features)", k=K, label_after_k=not label_after_k)
     for split in ("time", "random"):
         add("split", split, k=K, split=split)
     return pd.DataFrame(rows)
@@ -367,11 +553,12 @@ def interpretation(f, y, train, fitted) -> tuple[pd.DataFrame, pd.DataFrame]:
     return coef, imp
 
 
-def run(skip_ablations: bool = False, label_after_k: bool = False) -> dict:
+def run(skip_ablations: bool = False, label_after_k: bool = True, label: str = DEFINITION,
+        period: str | None = None, out=None) -> dict:
     t0 = time.time()
-    out = OUT / "label_after_k" if label_after_k else OUT
-    a, c = load()
-    f, y, train = prepare(a, c, k=K, label_after_k=label_after_k)
+    out = out or OUT
+    a, c = load(period)
+    f, y, train = prepare(a, c, k=K, label=label, label_after_k=label_after_k)
     tables = {}
     tables["ladder.csv"], scores, fitted = ladder(f, y, train)
     yt = y[~train]
@@ -380,16 +567,19 @@ def run(skip_ablations: bool = False, label_after_k: bool = False) -> dict:
               for m in scores if m not in ("majority", "hours_to_k")]
     tables["paired_auc.csv"] = pd.DataFrame(paired)
     tables["lr_coefficients.csv"], tables["permutation_importance.csv"] = interpretation(f, y, train, fitted)
+    roll = rolling(a, c, K, label, label_after_k, groups=None if skip_ablations else group_configs())
+    tables["rolling_folds.csv"], tables["rolling_summary.csv"] = roll, rolling_summary(roll)
     if not skip_ablations:
         tables["ablation_groups.csv"] = group_ablation(f, y, train)
-        tables["ablation_design.csv"] = design_ablation(a, c)
+        tables["ablation_design.csv"] = design_ablation(a, c, label, label_after_k)
     out.mkdir(parents=True, exist_ok=True)
     for name, t in tables.items():
         t.round(4).to_csv(out / name, index=False, encoding=CSV_ENCODING)
     pd.DataFrame({"article_id": f.loc[~train, "article_id"], "y": yt,
                   **{m: np.round(s, 4) for m, s in scores.items()}}).to_csv(out / "test_scores.csv", index=False,
                                                                                encoding=CSV_ENCODING)
-    summary = {"label_after_k": label_after_k,
+    rs = tables["rolling_summary.csv"]
+    summary = {"label": label, "label_after_k": label_after_k, "period": period or "all", "groups": list(GROUPS),
         **run_info(), "hardware": hardware(), "k": K, "top_share": TOP,
         "articles": int(len(f)), "train": int(train.sum()), "test": int((~train).sum()),
         "train_period": [str(f.loc[train, "published"].min()), str(f.loc[train, "published"].max())],
@@ -397,6 +587,7 @@ def run(skip_ablations: bool = False, label_after_k: bool = False) -> dict:
         "train_positive_share": round(float(y[train].mean()), 3), "test_positive_share": round(float(yt.mean()), 3),
         "model_chosen_by_train_cv_auc": best,
         "ladder": tables["ladder.csv"][["model", "auc", "auc_ci95", "pr_auc", "f1", "cv_auc"]].to_dict("records"),
+        "rolling": (rs[rs["features"].isin(["all", "single"])].round(3).to_dict("records") if len(rs) else []),
         "seconds": round(time.time() - t0, 1),
     }
     (out / "metrics.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
@@ -405,11 +596,29 @@ def run(skip_ablations: bool = False, label_after_k: bool = False) -> dict:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Early controversy prediction")
-    p.add_argument("--skip-ablations", action="store_true", help="only the model ladder and interpretation")
-    p.add_argument("--label-after-k", action="store_true",
-                   help="label from the comments after the first k only (writes results/controversy/label_after_k/)")
+    p.add_argument("--skip-ablations", action="store_true", help="only the ladders, rolling CV and interpretation")
+    p.add_argument("--label-full", action="store_true",
+                   help="label from the whole 48-hour thread (overlaps the features; results/controversy/full_label/)")
+    p.add_argument("--label", default=DEFINITION, choices=list(LABEL_COLUMNS))
+    p.add_argument("--period", help="only the articles of this collection period (p1, p2)")
+    p.add_argument("--legacy", action="store_true",
+                   help="first setting: whole-thread combined label, no history group (results/controversy/legacy/)")
     a = p.parse_args(argv)
-    print(json.dumps(run(a.skip_ablations, a.label_after_k), indent=2, ensure_ascii=False, default=str))
+    label, after_k = a.label, not a.label_full
+    if a.legacy:
+        use_legacy_groups()
+        label, after_k = "combined", False
+    out = OUT
+    if a.legacy:
+        out = out / "legacy"
+    else:
+        if not after_k:
+            out = out / "full_label"
+        if label != DEFINITION:
+            out = out / f"label_{label}"
+    if a.period:
+        out = out / f"period_{a.period}"
+    print(json.dumps(run(a.skip_ablations, after_k, label, a.period, out), indent=2, ensure_ascii=False, default=str))
     return 0
 
 

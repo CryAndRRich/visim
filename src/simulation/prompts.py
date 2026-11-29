@@ -4,14 +4,19 @@ Conditions (one thread per article and condition, as many comments as the real t
     A   title, sapo and article body
     B   as A, plus N_EXAMPLES real comments of the same category from the earlier period (style examples)
     C   title only
+    D   as A, plus N_EXAMPLES real comments from the earlier articles most similar to this one (examples_retrieved.csv)
+    E   as A, but comment by comment: each comment is written by one simulated reader who is shown five real
+        comments of one frequent commenter of the earlier period (personas.csv) and the thread so far
 
-The model answers with JSON: {"comments": [{"id": "c1", "parent": null, "text": "..."}, ...]}, where
+A to D: the model answers with JSON {"comments": [{"id": "c1", "parent": null, "text": "..."}, ...]}, where
 `parent` is null for a top-level comment or the id of an earlier comment it replies to. Long threads are
 generated in chunks of at most CHUNK comments; each later chunk gets the comments written so far.
+E: one comment per call, {"parent": null or "c<k>", "text": "..."}; the prompt shows the last MAX_CONTEXT comments.
 
     python -m src.simulation.prompts preview ID C    # writes the first-chunk prompt of article ID, condition
                                                      # C, to results/simulation/preview_<ID>_<C>.txt
-`validate(raw, n)` checks one generated thread (JSON, number of comments, parent links, language).
+`validate(raw, n)` checks one generated chunk (JSON, number of comments, parent links, language);
+`validate_single` one comment of condition E.
 """
 from __future__ import annotations
 
@@ -26,8 +31,10 @@ from ..classifiers.common import CSV_ENCODING, RESULTS_DIR, ROOT
 from ..processing.snapshot import PROCESSED_DIR
 
 SIM_DIR = ROOT / "data" / "simulation"
-CONDITIONS = ("A", "B", "C")
+CONDITIONS = ("A", "B", "C", "D", "E")
+CHUNKED = ("A", "B", "C", "D")
 CHUNK = 25
+MAX_CONTEXT = 40
 MAX_BODY_WORDS = 1200
 SCHEMA = {
     "type": "object", "required": ["comments"],
@@ -42,6 +49,17 @@ SYSTEM = (
     "người phản đối, có người hỏi thêm; một số bình luận trả lời bình luận trước đó. Không lặp lại ý hay câu chữ "
     "của bình luận đã có. Không nhắc id (c1, c2...) trong nội dung. Không nêu tên thật, số điện thoại hay email. "
     "Chỉ trả về JSON đúng schema, không viết gì thêm."
+)
+SINGLE_SCHEMA = {
+    "type": "object", "required": ["parent", "text"],
+    "properties": {"parent": {"type": ["string", "null"]}, "text": {"type": "string"}},
+}
+SYSTEM_PERSONA = (
+    "Bạn đóng vai một độc giả báo VnExpress. Dưới đây là vài bình luận bạn từng viết trên báo; hãy giữ đúng văn "
+    "phong, độ dài, cách dùng từ và thái độ quen thuộc của mình. Viết một bình luận mới bằng tiếng Việt cho bài "
+    "báo, có thể viết thẳng về bài hoặc trả lời một bình luận trước đó. Không lặp lại ý hay câu chữ của bình luận "
+    "đã có. Không nhắc id (c1, c2...) trong nội dung. Không nêu tên thật, số điện thoại hay email. Chỉ trả về JSON "
+    "đúng schema, không viết gì thêm."
 )
 CJK = re.compile(r"[぀-ヿ㐀-鿿가-힯]")
 ID_IN_TEXT = re.compile(r"\s*\(?\bc\d{1,3}\b\)?")   # lower case only: "cúp C1" is a football cup
@@ -66,20 +84,37 @@ def near_duplicate(a: tuple, b: tuple) -> bool:
     return len(sa & sb) / len(sa | sb) >= NEAR_DUPLICATE
 
 
-def article_inputs() -> list[dict]:
-    """One record per simulated article with the text fields and the style examples of its category."""
-    chosen = pd.read_csv(SIM_DIR / "articles.csv", dtype={"article_id": str}, encoding=CSV_ENCODING)
+def article_inputs(which: str = "articles") -> list[dict]:
+    """One record per simulated article (`which` = "articles") or pilot article ("pilot") with the text fields,
+    the style examples of its category, its retrieved examples (condition D, when examples_retrieved.csv has
+    them) and the number of distinct commenters of the real thread (condition E)."""
+    chosen = pd.read_csv(SIM_DIR / f"{which}.csv", dtype={"article_id": str}, encoding=CSV_ENCODING)
     arts = pd.read_parquet(PROCESSED_DIR / "articles.parquet", columns=["article_id", "title", "sapo", "body"])
     arts["article_id"] = arts["article_id"].astype(str)
-    ex = pd.read_csv(SIM_DIR / "examples.csv", dtype={"comment_id": str}, encoding=CSV_ENCODING)
     com = pd.read_parquet(PROCESSED_DIR / "comments.parquet", columns=["comment_id", "text"])
     com["comment_id"] = com["comment_id"].astype(str)
-    ex = ex.merge(com, on="comment_id")
-    by_cat = ex.groupby("category")["text"].apply(list).to_dict()
+    text = com.set_index("comment_id")["text"]
+    ex = pd.read_csv(SIM_DIR / "examples.csv", dtype={"comment_id": str}, encoding=CSV_ENCODING)
+    by_cat = ex.assign(text=ex["comment_id"].map(text)).groupby("category")["text"].apply(list).to_dict()
+    retrieved = {}
+    path = SIM_DIR / "examples_retrieved.csv"
+    if path.exists():
+        r = pd.read_csv(path, dtype={"article_id": str, "comment_id": str}, encoding=CSV_ENCODING).sort_values("rank")
+        retrieved = r.assign(text=r["comment_id"].map(text)).groupby("article_id")["text"].apply(list).to_dict()
     rows = chosen.merge(arts, on="article_id")
     return [{"article_id": r.article_id, "category": r.category, "clickbait": int(r.clickbait), "n": int(r.size),
+             "n_users": int(getattr(r, "n_users", 0) or 0) or int(r.size),
              "title": r.title, "sapo": r.sapo or "", "body": " ".join(str(r.body or "").split()[:MAX_BODY_WORDS]),
-             "examples": by_cat[r.category]} for r in rows.itertuples()]
+             "examples": by_cat.get(r.category, []), "retrieved": retrieved.get(r.article_id, [])}
+            for r in rows.itertuples()]
+
+
+def persona_histories() -> dict[str, list[str]]:
+    """persona id -> the texts of its real comments (personas.csv)."""
+    p = pd.read_csv(SIM_DIR / "personas.csv", dtype={"comment_id": str}, encoding=CSV_ENCODING)
+    com = pd.read_parquet(PROCESSED_DIR / "comments.parquet", columns=["comment_id", "text"])
+    text = com.assign(comment_id=com["comment_id"].astype(str)).set_index("comment_id")["text"]
+    return p.assign(text=p["comment_id"].map(text)).groupby("persona_id")["text"].apply(list).to_dict()
 
 
 def user_prompt(art: dict, condition: str, start: int = 1, count: int | None = None,
@@ -88,11 +123,17 @@ def user_prompt(art: dict, condition: str, start: int = 1, count: int | None = N
     count = count or min(CHUNK, art["n"] - start + 1)
     head = title or art["title"]
     parts = [f"Tiêu đề: {head}"]
-    if condition in ("A", "B"):
+    if condition in ("A", "B", "D"):
         parts += [f"Sapo: {art['sapo']}", f"Nội dung: {art['body']}"]
     if condition == "B":
         parts.append("Ví dụ bình luận thật của độc giả cùng chuyên mục (chỉ để tham khảo văn phong, không chép lại):\n"
                      + "\n".join(f"- {t}" for t in art["examples"]))
+    if condition == "D":
+        if not art.get("retrieved"):
+            raise ValueError(f"article {art['article_id']}: no retrieved examples (examples_retrieved.csv)")
+        parts.append("Ví dụ bình luận thật của độc giả dưới các bài báo trước đây có nội dung gần với bài này (chỉ để "
+                     "tham khảo văn phong và cách phản ứng, không chép lại):\n"
+                     + "\n".join(f"- {t}" for t in art["retrieved"]))
     if previous:
         parts.append("Các bình luận đã có:\n" + json.dumps({"comments": previous}, ensure_ascii=False))
     end = start + count - 1
@@ -106,6 +147,44 @@ def user_prompt(art: dict, condition: str, start: int = 1, count: int | None = N
 
 def messages(art: dict, condition: str, **kw) -> list[dict]:
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user_prompt(art, condition, **kw)}]
+
+
+def persona_messages(art: dict, history: list[str], previous: list[dict], title: str | None = None) -> list[dict]:
+    """Condition E: one comment, id c{len(previous) + 1}, by a reader with this comment history."""
+    nxt = len(previous) + 1
+    parts = [f"Tiêu đề: {title or art['title']}", f"Sapo: {art['sapo']}", f"Nội dung: {art['body']}",
+             "Một số bình luận bạn từng viết trên báo (bài khác):\n" + "\n".join(f"- {t}" for t in history)]
+    shown = previous[-MAX_CONTEXT:]
+    if shown:
+        parts.append("Các bình luận đã có dưới bài này" + (f" ({len(shown)} bình luận gần nhất)" if len(shown) < len(previous)
+                                                            else "") + ":\n"
+                     + json.dumps({"comments": shown}, ensure_ascii=False))
+    rule = ("Đây là bình luận đầu tiên, trường parent là null." if nxt == 1 else
+            f"Trường parent là null nếu bình luận viết thẳng về bài, hoặc là id của một bình luận trước đó (c1 đến "
+            f"c{nxt - 1}) nếu đó là câu trả lời.")
+    parts.append(f"Viết bình luận tiếp theo (id c{nxt}). {rule} Trả về JSON dạng "
+                 "{\"parent\": null, \"text\": \"...\"}.")
+    return [{"role": "system", "content": SYSTEM_PERSONA}, {"role": "user", "content": "\n\n".join(parts)}]
+
+
+def validate_single(raw: str, known: set, earlier_texts: list) -> tuple[dict | None, list[str]]:
+    """Parse one comment of condition E; problems as in `validate` (bad JSON, parent, empty, CJK, repeat)."""
+    m = re.search(r"\{.*\}", raw, re.S)
+    try:
+        c = json.loads(m.group(0)) if m else None
+    except json.JSONDecodeError:
+        c = None
+    if not isinstance(c, dict) or not str(c.get("text", "")).strip():
+        return None, ["invalid json"]
+    problems = []
+    if c.get("parent") is not None and c.get("parent") not in known:
+        problems.append("comment 0: parent is not an earlier comment")
+    if CJK.search(str(c["text"])):
+        problems.append("comment 0: non-Vietnamese characters")
+    key = text_key(c["text"])
+    if any(near_duplicate(key, text_key(t)) for t in earlier_texts):
+        problems.append("comment 0: repeats an earlier comment")
+    return {"parent": c.get("parent"), "text": str(c["text"])}, problems
 
 
 def strip_ids(text: str) -> tuple[str, bool]:
@@ -156,11 +235,16 @@ def main(argv=None) -> int:
     pv = sub.add_parser("preview")
     pv.add_argument("article_id")
     pv.add_argument("condition", choices=CONDITIONS)
+    pv.add_argument("--articles", default="articles", choices=["articles", "pilot"])
     a = p.parse_args(argv)
-    art = next(x for x in article_inputs() if x["article_id"] == a.article_id)
+    art = next(x for x in article_inputs(a.articles) if x["article_id"] == a.article_id)
     out = RESULTS_DIR / "simulation" / f"preview_{a.article_id}_{a.condition}.txt"
     out.parent.mkdir(parents=True, exist_ok=True)
-    msg = messages(art, a.condition)
+    if a.condition == "E":
+        hist = next(iter(persona_histories().values()))
+        msg = persona_messages(art, hist, [])
+    else:
+        msg = messages(art, a.condition)
     out.write_text(f"[system]\n{msg[0]['content']}\n\n[user]\n{msg[1]['content']}\n", encoding="utf-8")
     print(f"wrote {out} ({len(msg[1]['content'].split())} words)")
     return 0

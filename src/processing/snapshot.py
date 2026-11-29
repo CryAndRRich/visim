@@ -5,14 +5,21 @@ plus the articles without a comment box, as they were when the data was frozen (
 articles, 20,468 comments). Collection has stopped and the raw crawl output is no longer kept; this
 module documents how the processed files were made from the crawler output (data/raw/).
 
+A second collection period can be added later: the crawler is run again with `--exclude-processed` (into an
+empty data/raw/), then `--merge` appends its finished articles to the frozen data. Every article gets a
+`period` column: p1 for the first frozen data, p2 for the articles added by the merge. Rows of the first
+period are not changed.
+
 Usage (from the project root):
-    python -m src.processing.snapshot
+    python -m src.processing.snapshot                          # first freeze (refuses to overwrite)
+    python -m src.processing.snapshot --merge --period p2 --min-published 2026-10-12
+                                                               # append data/raw/ as period p2
 
 Output in data/processed/:
     articles.parquet   one row per article
     comments.parquet   one row per comment, with `within_48h`
-    manifest.json      creation time, counts, checksum of the article id list
-    stats.json         descriptive statistics (no text)
+    manifest.json      creation time, counts, checksum of the article id list (per period after a merge)
+    stats.json         descriptive statistics (no text), overall and per period
 """
 from __future__ import annotations
 
@@ -108,6 +115,75 @@ def describe(articles: pd.DataFrame, comments: pd.DataFrame) -> dict:
     }
 
 
+def manifest_of(articles: pd.DataFrame, stats: dict, excluded: dict, **extra) -> dict:
+    ids = ",".join(str(i) for i in articles["article_id"])
+    return {
+        "created_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+        "created_by": "src/processing/snapshot.py",
+        "articles": stats["articles"],
+        "comments": stats["comments"],
+        "article_ids_sha256": hashlib.sha256(ids.encode()).hexdigest(),
+        "excluded_articles_by_status": excluded,
+        **extra,
+    }
+
+
+def merge_frames(old_a: pd.DataFrame, old_c: pd.DataFrame, new_a: pd.DataFrame, new_c: pd.DataFrame,
+                 period: str, min_published: str | None = None) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """Append new articles (and their comments) to the frozen data. Articles already frozen are skipped,
+    as are new articles published before `min_published` (Vietnam date, YYYY-MM-DD). Old rows are unchanged
+    (their period is p1 when they had none)."""
+    old_a = old_a.copy()
+    if "period" not in old_a:
+        old_a["period"] = "p1"
+    if period in set(old_a["period"]):
+        raise ValueError(f"period {period} is already in the frozen data")
+    new_a = new_a[~new_a["article_id"].isin(set(old_a["article_id"]))].copy()
+    dropped_early = 0
+    if min_published:
+        vn = pd.to_datetime(new_a["published_at"], utc=True).dt.tz_convert("Asia/Ho_Chi_Minh").dt.strftime("%Y-%m-%d")
+        dropped_early = int((vn < min_published).sum())
+        new_a = new_a[(vn >= min_published).to_numpy()]
+    new_a["period"] = period
+    new_c = new_c[new_c["article_id"].isin(set(new_a["article_id"]))]
+    if new_c["comment_id"].isin(set(old_c["comment_id"])).any():
+        raise ValueError("new comments repeat comment ids of the frozen data")
+    missing = [c for c in old_a.columns if c not in new_a.columns]
+    if missing:
+        raise ValueError(f"new articles lack columns {missing}")
+    articles = pd.concat([old_a, new_a[old_a.columns]], ignore_index=True).sort_values("article_id")
+    comments = pd.concat([old_c, new_c[old_c.columns]], ignore_index=True)
+    info = {"period": period, "new_articles": int(len(new_a)), "new_comments": int(len(new_c)),
+            "new_articles_before_min_published": dropped_early}
+    return articles.reset_index(drop=True), comments.reset_index(drop=True), info
+
+
+def merge_snapshot(period: str, data_dir: Path = None, min_published: str | None = None) -> dict:
+    """Append the crawler output in data_dir (a second collection period) to data/processed/."""
+    data_dir = data_dir or config.DATA_DIR
+    out = PROCESSED_DIR
+    old_a = pd.read_parquet(out / "articles.parquet")
+    old_c = pd.read_parquet(out / "comments.parquet")
+    new_a, new_c, excluded = load_raw(data_dir)
+    new_c = add_comment_age(new_a, new_c)
+    articles, comments, info = merge_frames(old_a, old_c, new_a, new_c, period, min_published)
+    articles.to_parquet(out / "articles.parquet", index=False)
+    comments.to_parquet(out / "comments.parquet", index=False)
+    stats = describe(articles, comments)
+    p_of = articles.set_index("article_id")["period"]
+    stats["by_period"] = {p: describe(articles[articles["period"] == p],
+                                      comments[comments["article_id"].map(p_of) == p])
+                          for p in sorted(articles["period"].unique())}
+    (out / "stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
+    previous = json.loads((out / "manifest.json").read_text()) if (out / "manifest.json").exists() else {}
+    per_period = {p: hashlib.sha256(",".join(str(i) for i in g["article_id"]).encode()).hexdigest()
+                  for p, g in articles.groupby("period")}
+    manifest = manifest_of(articles, stats, excluded, merge=info, article_ids_sha256_by_period=per_period,
+                           previous=previous)
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return manifest
+
+
 def create_snapshot(data_dir: Path = None, force: bool = False) -> dict:
     data_dir = data_dir or config.DATA_DIR
     out = PROCESSED_DIR
@@ -136,7 +212,14 @@ def create_snapshot(data_dir: Path = None, force: bool = False) -> dict:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Freeze the crawled data into data/processed/")
     parser.add_argument("--force", action="store_true", help="overwrite the frozen data")
+    parser.add_argument("--merge", action="store_true", help="append data/raw/ to the frozen data as a new period")
+    parser.add_argument("--period", default="p2", help="period name of the merged articles (with --merge)")
+    parser.add_argument("--min-published", help="with --merge: drop new articles published before this "
+                                                "Vietnam date (YYYY-MM-DD)")
     args = parser.parse_args(argv)
+    if args.merge:
+        print(json.dumps(merge_snapshot(args.period, min_published=args.min_published), indent=2))
+        return 0
     try:
         manifest = create_snapshot(force=args.force)
     except FileExistsError as exc:

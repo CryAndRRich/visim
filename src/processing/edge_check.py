@@ -3,6 +3,8 @@
     python -m src.processing.edge_check sample   # writes edge_check_sample.csv (ids only)
     python -m src.processing.edge_check show N   # prints edge N of the sample for reading
     python -m src.processing.edge_check summary  # summarises verdicts in edge_check.csv
+    --period p2      only edges of the articles of one collection period; files edge_check_sample_p2.csv and
+                     edge_check_p2.csv
 
 Only reattached edges are sampled (edges where the reconstructed parent differs from the API
 parent). A verdict file `edge_check.csv` (sample_no, child_id, parent_id, verdict, note) is filled by
@@ -62,25 +64,31 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["sample", "show", "summary"])
     parser.add_argument("n", nargs="?", type=int)
+    parser.add_argument("--period", help="only articles of this collection period (p1, p2)")
     args = parser.parse_args(argv)
     d = PROCESSED_DIR
+    suffix = f"_{args.period}" if args.period else ""
     if args.action == "summary":
-        v = pd.read_csv(d / "edge_check.csv")
+        v = pd.read_csv(d / f"edge_check{suffix}.csv")
         print(v["verdict"].value_counts().to_string())
         judged = v[v["verdict"] != "unclear"]
         print(f"correct among judged: {(judged['verdict'] == 'correct').mean():.3f} ({len(judged)} judged)")
         return 0
     comments = pd.read_parquet(d / "comments.parquet")
     if args.action == "sample":
-        edges = reattached_edges(comments)
+        pool = comments
+        if args.period:
+            a = pd.read_parquet(d / "articles.parquet", columns=["article_id", "period"])
+            pool = comments[comments["article_id"].isin(set(a.loc[a["period"] == args.period, "article_id"]))]
+        edges = reattached_edges(pool)
         sample = edges.sample(n=N_SAMPLE, random_state=SEED).reset_index(drop=True)
         sample["n_candidates"] = [len(candidates(comments, cid)) for cid in sample["child_id"]]
         sample.insert(0, "sample_no", range(1, len(sample) + 1))
-        sample.to_csv(d / "edge_check_sample.csv", index=False)
+        sample.to_csv(d / f"edge_check_sample{suffix}.csv", index=False)
         print(f"{len(edges)} reattached edges; sampled {len(sample)}; "
               f"with more than one candidate: {(sample['n_candidates'] > 1).sum()}")
         return 0
-    sample = pd.read_csv(d / "edge_check_sample.csv")
+    sample = pd.read_csv(d / f"edge_check_sample{suffix}.csv")
     show(comments, sample.iloc[args.n - 1])
     return 0
 

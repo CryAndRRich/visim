@@ -4,11 +4,15 @@ Task data lives in data/tasks/<task>/:
     dev.csv      labelled VnExpress items; id, content columns, label. Labels were assigned by an LLM
                  annotator (Claude) following a written guide and corrected directly in this file in
                  review rounds that were also LLM-assisted (git history keeps the changes). Agreement with
-                 an independent human annotator is measured on a sample (see agreement.py). There is no
-                 separate test set: scores are reported on dev (models trained only on public data) or
-                 with cross-validation on dev (models that also train on dev).
+                 an independent second annotation is measured on a sample (see agreement.py). Model choice uses
+                 dev (models trained only on public data) or cross-validation on dev (models that also train
+                 on dev); the chosen model is then scored once on test.csv. Items added to dev later have ids
+                 N... (random sample of the second period) and U... (chosen for uncertain or high model scores).
     corpus_labels.csv  final labels for every corpus item: id, label, score (P(label 1) for binary tasks,
-                 P(assigned label) for sentiment), 4 decimals; dev items keep their dev label.
+                 P(assigned label) for sentiment, plus the class probabilities p_neg, p_neu, p_pos), 4 decimals;
+                 dev items keep their dev label.
+    test.csv     held-out test items (id = corpus id, content columns, label), drawn at random from the second
+                 collection period and labelled blind; never used to choose a model (see annotate.py).
     train.csv    public training data, where one exists (clickbait: ViClickbait-2025; incivility:
                  UIT-ViCTSD, toxic comments treated as uncivil). Sentiment uses a pretrained model.
     corpus.csv   every collected article, to be labelled by the final model (clickbait only).
