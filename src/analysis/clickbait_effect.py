@@ -4,8 +4,10 @@ Articles are split by the clickbait label of data/tasks/clickbait/corpus_labels.
 threads.parquet (structure, reconstructed tree, first 48 hours) and thread_sentiment.parquet (sentiment from the
 models' probabilities, headline complaints, relevance of the comments to the title and to the body). They are
 fixed in advance in two families, each with its own Benjamini-Hochberg correction (q = 0.05):
-    primary     size, p_neg, reply_ratio, title_complaint, title_minus_body
-    secondary   max_depth, structural_virality, p_uncivil, polarization, neg_reply_share
+    primary     size, p_neg, reply_ratio, title_minus_body
+    secondary   max_depth, structural_virality, p_uncivil, polarization, neg_reply_share, title_complaint
+(title_complaint is secondary because a read check of the comments its keyword rule flags found almost none
+that complain about the headline: see thread_sentiment --complaint-summary)
 (metrics that are missing, e.g. relevance before src.features.embeddings has run, are left out).
 For each metric: Mann-Whitney U (two-sided) and Cliff's delta (P(clickbait > other) - P(clickbait < other)),
 a 90% bootstrap interval of delta and an equivalence decision (TOST at the 5% level: the 90% interval lies
@@ -48,7 +50,7 @@ STRUCTURE = {"size": "size", "reply_ratio": "reply_ratio", "max_depth": "max_dep
 STRUCTURE_2L = {"max_depth": "max_depth_2l", "structural_virality": "structural_virality_2l"}
 SENTIMENT = ["p_neg", "p_uncivil", "polarization", "neg_reply_share", "title_complaint", "title_minus_body"]
 ALL_METRICS = list(STRUCTURE) + SENTIMENT
-PRIMARY = ["size", "p_neg", "reply_ratio", "title_complaint", "title_minus_body"]
+PRIMARY = ["size", "p_neg", "reply_ratio", "title_minus_body"]
 THRESHOLDS = [0.3, 0.5, 0.7]
 Q = 0.05
 EQUIVALENCE = 0.147   # |Cliff's delta| below this is "negligible" (Romano et al., 2006)

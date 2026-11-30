@@ -455,11 +455,12 @@ def final_labels(config: str, from_file: str | None = None, prevalence: bool = F
 
 
 def find_scores(config: str) -> Path:
-    for directory in (RESULT, KAGGLE):
+    directories = (RESULT, KAGGLE, RESULT / "server")   # server: out-of-fold scores of src.classifiers.finetune
+    for directory in directories:
         path = directory / f"dev_scores_{config}.csv"
         if path.exists():
             return path
-    raise FileNotFoundError(f"dev_scores_{config}.csv not found in {RESULT} or {KAGGLE}")
+    raise FileNotFoundError(f"dev_scores_{config}.csv not found in {[str(d) for d in directories]}")
 
 
 def compare(config_a: str, config_b: str) -> pd.DataFrame:

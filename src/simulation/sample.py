@@ -154,7 +154,8 @@ def examples(df: pd.DataFrame, chosen: set) -> pd.DataFrame:
     # a category with too few articles before CUTOFF (the-gioi was only collected from 03/10) takes its
     # examples from its earliest articles outside the simulated set instead
     short = [cat for cat in df["category"].unique() if early["category"].eq(cat).sum() < 3 * N_EXAMPLES]
-    fallback = pd.concat([outside[outside["category"] == cat].head(3 * N_EXAMPLES) for cat in short])
+    fallback = pd.concat([outside[outside["category"] == cat].head(3 * N_EXAMPLES) for cat in short] or
+                         [outside.iloc[:0]])
     early = pd.concat([early[~early["category"].isin(short)], fallback])[["article_id", "category"]]
     c = comments.merge(early, on="article_id")
     words = c["text"].str.split().str.len()

@@ -1,16 +1,55 @@
 {
-  "threads": 1206,
-  "threads_with_comments": 1070,
+  "threads": 4024,
+  "threads_with_comments": 3512,
+  "window": "48h",
+  "probabilities": true,
+  "relevance": true,
   "p_neg": {
-    "mean": 0.4104,
-    "median": 0.3801
+    "mean": 0.405,
+    "median": 0.3943
   },
   "p_uncivil": {
-    "mean": 0.0262,
-    "median": 0.0
+    "mean": 0.0604,
+    "median": 0.0324
   },
   "polarization": {
-    "mean": 0.3447,
-    "median": 0.3109
+    "mean": 0.2529,
+    "median": 0.2222
+  },
+  "neg_reply_share": {
+    "mean": 0.4036,
+    "median": 0.3935
+  },
+  "p_neg_hard": {
+    "mean": 0.4058,
+    "median": 0.3953
+  },
+  "p_uncivil_hard": {
+    "mean": 0.0473,
+    "median": 0.0
+  },
+  "polarization_hard": {
+    "mean": 0.3327,
+    "median": 0.2857
+  },
+  "neg_reply_share_hard": {
+    "mean": 0.3983,
+    "median": 0.375
+  },
+  "title_complaint": {
+    "mean": 0.0017,
+    "median": 0.0
+  },
+  "cos_title": {
+    "mean": 0.8206,
+    "median": 0.8188
+  },
+  "cos_body": {
+    "mean": 0.8396,
+    "median": 0.8385
+  },
+  "title_minus_body": {
+    "mean": -0.019,
+    "median": -0.0196
   }
 }
