@@ -107,7 +107,7 @@ s-rewrite)
     ;;
 s-label)
     need_gb 6
-    runs=$(ls -d $GEN/main $GEN/scale $GEN/temp10 $GEN/rewrite/*_r* 2>/dev/null | tr '\n' ' ')
+    runs=$(ls -d $GEN/main $GEN/scale $GEN/temp10 $GEN/rewrite/*_r* 2>/dev/null | tr '\n' ' ' || true)
     cmd="$PY -u -m src.simulation.label sentiment --weights results/models/sentiment/visobert_ft --runs $runs"
     if [ -n "${INCIVILITY_WEIGHTS:-}" ]; then
         cmd="$cmd && $PY -u -m src.simulation.label incivility --weights $INCIVILITY_WEIGHTS --runs $runs"
@@ -116,7 +116,7 @@ s-label)
     ;;
 s-gpu-eval)
     need_gb 10
-    extra=$(ls -d $GEN/scale $GEN/temp10 2>/dev/null | tr '\n' ' ')
+    extra=$(ls -d $GEN/scale $GEN/temp10 2>/dev/null | tr '\n' ' ' || true)
     launch gpu_eval "$PY -u -m src.simulation.gpu_eval --run $GEN/main ${extra:+--extra-runs $extra} --variants raw plain"
     ;;
 copy-back)
