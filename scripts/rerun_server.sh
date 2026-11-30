@@ -10,7 +10,7 @@
 #     s-finetune   PhoBERT for incivility (dev) and clickbait (ViClickbait + dev), after the dev extensions
 #     s-embed      E5 vectors: comment relevance, article and early-comment vectors
 #     s-pilot      conditions A, D, E on the pilot articles (prompt check; not evaluated)
-#     s-main       conditions A, B, C, D, then E on the simulated articles
+#     s-main       conditions A, B, C, D on the simulated articles (E only with MAIN_CONDITIONS)
 #     s-scale      condition A with a larger model (SCALE_MODEL, default Qwen/Qwen2.5-14B-Instruct)
 #     s-temp       condition A at temperature 1.0
 #     s-rewrite    rewrite scenario: original, neutral and clickbait headlines, conditions A and C, 3 replicates
@@ -74,8 +74,9 @@ s-pilot)
     ;;
 s-main)
     need_gb 30
-    launch main "$PY -u -m src.simulation.generate run --out $GEN/main --conditions A B C D && \
-        $PY -u -m src.simulation.generate run --out $GEN/main --conditions E && \
+    # condition E (reader histories) is left out: on the pilot articles it kept copying the earlier comments
+    # after three prompt revisions. MAIN_CONDITIONS="A B C D E" brings it back.
+    launch main "$PY -u -m src.simulation.generate run --out $GEN/main --conditions ${MAIN_CONDITIONS:-A B C D} && \
         $PY -u -m src.simulation.generate summary --out $GEN/main"
     ;;
 s-scale)
