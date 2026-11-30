@@ -51,7 +51,7 @@ import pandas as pd
 from ..classifiers.common import CSV_ENCODING, SEED, run_info
 from ..processing.snapshot import PROCESSED_DIR
 from .prompts import (CHUNK, CHUNKED, CONDITIONS, SCHEMA, SIM_DIR, SINGLE_SCHEMA, article_inputs, messages,
-                      near_duplicate, persona_histories, persona_messages, strip_ids, text_key, validate,
+                      near_duplicate, persona_histories, persona_messages, prior_reply_share, strip_ids, text_key, validate,
                       validate_single)
 
 MODEL = "Qwen/Qwen2.5-7B-Instruct"
@@ -189,8 +189,9 @@ def run_rounds(threads: list[Thread], complete: Complete, on_finish: Callable[[T
 
 def run_single_rounds(threads: list[Thread], complete: Complete, histories: dict[str, list[str]],
                       on_finish: Callable[[Thread], None] = lambda t: None, log: Callable[[str], None] = print,
-                      reasons: Counter | None = None) -> None:
-    """Condition E: advance every unfinished thread by one comment per round until all are finished."""
+                      reasons: Counter | None = None, reply_share: float | None = None) -> None:
+    """Condition E: advance every unfinished thread by one comment per round until all are finished. With
+    `reply_share`, whether a comment (after the first) is a reply is drawn with that probability from its seed."""
     round_no = 0
     reasons = Counter() if reasons is None else reasons
     while True:
@@ -201,8 +202,14 @@ def run_single_rounds(threads: list[Thread], complete: Complete, histories: dict
         convs, seeds = [], []
         for t in active:
             speaker = t.speakers[len(t.comments)]
-            convs.append(persona_messages(t.article, histories[speaker], t.comments, title=t.title))
-            seeds.append(chunk_seed(t, len(t.comments) + 1))
+            seed = chunk_seed(t, len(t.comments) + 1)
+            reply = None
+            if reply_share is not None and t.comments:   # drawn without the attempt, so a retry keeps the choice
+                draw = hashlib.sha256(f"{SEED}|{t.article['article_id']}|{t.title}|{len(t.comments) + 1}|reply|"
+                                      f"r{t.seed_offset}".encode()).hexdigest()[:8]
+                reply = int(draw, 16) / 0xFFFFFFFF < reply_share
+            convs.append(persona_messages(t.article, histories[speaker], t.comments, title=t.title, reply=reply))
+            seeds.append(seed)
         began = time.time()
         raws = complete(convs, seeds, [SINGLE_SCHEMA] * len(active))
         bad = 0
@@ -345,8 +352,10 @@ def run(args) -> int:
         if chunked:
             run_rounds(chunked, complete, on_finish=save, log=lambda m: print(m, flush=True), reasons=reasons)
         if single:
+            share = prior_reply_share()
+            print(f"condition E: reply drawn with probability {share:.3f} (first-period comments)", flush=True)
             run_single_rounds(single, complete, persona_histories(), on_finish=save,
-                              log=lambda m: print(m, flush=True), reasons=reasons)
+                              log=lambda m: print(m, flush=True), reasons=reasons, reply_share=share)
 
     with open(path, encoding="utf-8") as f:
         records = [json.loads(line) for line in f]

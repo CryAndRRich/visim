@@ -16,3 +16,6 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# Pilot runs of the reader simulation (prompt check only, not evaluated)
+data/simulation/generated/pilot_de/

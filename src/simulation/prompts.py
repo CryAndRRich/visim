@@ -152,26 +152,49 @@ def messages(art: dict, condition: str, **kw) -> list[dict]:
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user_prompt(art, condition, **kw)}]
 
 
-def persona_messages(art: dict, history: list[str], previous: list[dict], title: str | None = None) -> list[dict]:
-    """Condition E: one comment, id c{len(previous) + 1}, by a reader with this comment history."""
+E_CONTEXT = 15   # condition E sees only the latest comments: with 40 it copied their wording (pilot articles)
+
+
+def prior_reply_share() -> float:
+    """Share of replies among the first-period comments of the first 48 hours (data published before the
+    simulated articles); condition E draws reply or top-level with this probability."""
+    c = pd.read_parquet(PROCESSED_DIR / "comments.parquet", columns=["article_id", "is_reply", "within_48h"])
+    a = pd.read_parquet(PROCESSED_DIR / "articles.parquet", columns=["article_id", "period"])
+    c = c.merge(a, on="article_id")
+    c = c[(c["period"] == "p1") & c["within_48h"]]
+    return float(c["is_reply"].mean())
+
+
+def persona_messages(art: dict, history: list[str], previous: list[dict], title: str | None = None,
+                     reply: bool | None = None) -> list[dict]:
+    """Condition E: one comment, id c{len(previous) + 1}, by a reader with this comment history. `reply` (drawn
+    by the caller) says whether it answers an earlier comment; None leaves the choice to the model."""
     nxt = len(previous) + 1
     parts = [f"Tiêu đề: {title or art['title']}", f"Sapo: {art['sapo']}", f"Nội dung: {art['body']}"]
-    shown = previous[-MAX_CONTEXT:]
+    shown = previous[-E_CONTEXT:]
     if shown:
-        parts.append("Các bình luận đã có dưới bài này" + (f" ({len(shown)} bình luận gần nhất)" if len(shown) < len(previous)
-                                                            else "") + ":\n"
-                     + json.dumps({"comments": shown}, ensure_ascii=False))
+        lines = [f"{c['id']}" + (f" (trả lời {c['parent']})" if c.get("parent") else "") + f": {c['text']}"
+                 for c in shown]
+        parts.append("Các bình luận đã có dưới bài này, của những độc giả khác"
+                     + (f" ({len(shown)} bình luận gần nhất)" if len(shown) < len(previous) else "") + ":\n"
+                     + "\n".join(lines)
+                     + "\nKhông lặp lại ý, cách mở đầu hay câu chữ của các bình luận này.")
     # the history comes last, next to the instruction, with its usual length: placed before the article it was
     # ignored on the pilot articles (long, uniform comments)
     words = sorted(len(WORD.findall(t)) for t in history) or [20]
     parts.append("Một số bình luận bạn từng viết trên báo (bài khác):\n" + "\n".join(f"- {t}" for t in history)
                  + f"\nBình luận của bạn thường dài khoảng {words[len(words) // 2]} từ; giữ độ dài và giọng điệu như vậy.")
-    rule = ("Đây là bình luận đầu tiên, trường parent là null." if nxt == 1 else
-            f"Trường parent là null nếu bình luận viết thẳng về bài, hoặc là id của một bình luận trước đó (c1 đến "
-            f"c{nxt - 1}) nếu đó là câu trả lời. Nhiều độc giả trả lời thẳng bình luận của người khác để đồng tình, "
-            "phản bác hay hỏi lại; nếu một bình luận đã có khiến bạn muốn phản hồi, hãy trả lời nó.")
+    if nxt == 1 or reply is False:
+        rule = "Bình luận này viết thẳng về bài, trường parent là null."
+    elif reply:
+        rule = (f"Bình luận này là câu trả lời: chọn một bình luận đã có mà bạn muốn đáp (đồng tình, phản bác hay "
+                f"hỏi lại) và đặt parent là id của nó (c1 đến c{nxt - 1}).")
+    else:
+        rule = (f"Trường parent là null nếu bình luận viết thẳng về bài, hoặc là id của một bình luận trước đó (c1 "
+                f"đến c{nxt - 1}) nếu đó là câu trả lời.")
+    example = "\"c1\"" if reply and nxt > 1 else "null"
     parts.append(f"Viết bình luận tiếp theo (id c{nxt}). {rule} Trả về JSON dạng "
-                 "{\"parent\": null, \"text\": \"...\"}.")
+                 "{\"parent\": " + example + ", \"text\": \"...\"}.")
     return [{"role": "system", "content": SYSTEM_PERSONA}, {"role": "user", "content": "\n\n".join(parts)}]
 
 
