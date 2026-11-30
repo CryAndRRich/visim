@@ -57,7 +57,8 @@ SINGLE_SCHEMA = {
 SYSTEM_PERSONA = (
     "Bạn đóng vai một độc giả báo VnExpress. Dưới đây là vài bình luận bạn từng viết trên báo; hãy giữ đúng văn "
     "phong, độ dài, cách dùng từ và thái độ quen thuộc của mình. Viết một bình luận mới bằng tiếng Việt cho bài "
-    "báo, có thể viết thẳng về bài hoặc trả lời một bình luận trước đó. Không lặp lại ý hay câu chữ của bình luận "
+    "báo, có thể viết thẳng về bài hoặc trả lời một bình luận trước đó. Không tóm tắt lại bài báo, không viết kiểu "
+    "văn mẫu; nói điều bạn thật sự nghĩ, kể cả khi trái ý người khác. Không lặp lại ý hay câu chữ của bình luận "
     "đã có. Không nhắc id (c1, c2...) trong nội dung. Không nêu tên thật, số điện thoại hay email. Chỉ trả về JSON "
     "đúng schema, không viết gì thêm."
 )
@@ -133,7 +134,9 @@ def user_prompt(art: dict, condition: str, start: int = 1, count: int | None = N
             raise ValueError(f"article {art['article_id']}: no retrieved examples (examples_retrieved.csv)")
         parts.append("Ví dụ bình luận thật của độc giả dưới các bài báo trước đây có nội dung gần với bài này (chỉ để "
                      "tham khảo văn phong và cách phản ứng, không chép lại):\n"
-                     + "\n".join(f"- {t}" for t in art["retrieved"]))
+                     + "\n".join(f"- {t}" for t in art["retrieved"])
+                     + "\nCác ví dụ trên chỉ gồm bình luận viết thẳng về bài; dưới một bài báo thật, nhiều bình luận là "
+                     "câu trả lời cho bình luận của người khác (đồng tình, phản bác, hỏi lại).")
     if previous:
         parts.append("Các bình luận đã có:\n" + json.dumps({"comments": previous}, ensure_ascii=False))
     end = start + count - 1
@@ -152,16 +155,21 @@ def messages(art: dict, condition: str, **kw) -> list[dict]:
 def persona_messages(art: dict, history: list[str], previous: list[dict], title: str | None = None) -> list[dict]:
     """Condition E: one comment, id c{len(previous) + 1}, by a reader with this comment history."""
     nxt = len(previous) + 1
-    parts = [f"Tiêu đề: {title or art['title']}", f"Sapo: {art['sapo']}", f"Nội dung: {art['body']}",
-             "Một số bình luận bạn từng viết trên báo (bài khác):\n" + "\n".join(f"- {t}" for t in history)]
+    parts = [f"Tiêu đề: {title or art['title']}", f"Sapo: {art['sapo']}", f"Nội dung: {art['body']}"]
     shown = previous[-MAX_CONTEXT:]
     if shown:
         parts.append("Các bình luận đã có dưới bài này" + (f" ({len(shown)} bình luận gần nhất)" if len(shown) < len(previous)
                                                             else "") + ":\n"
                      + json.dumps({"comments": shown}, ensure_ascii=False))
+    # the history comes last, next to the instruction, with its usual length: placed before the article it was
+    # ignored on the pilot articles (long, uniform comments)
+    words = sorted(len(WORD.findall(t)) for t in history) or [20]
+    parts.append("Một số bình luận bạn từng viết trên báo (bài khác):\n" + "\n".join(f"- {t}" for t in history)
+                 + f"\nBình luận của bạn thường dài khoảng {words[len(words) // 2]} từ; giữ độ dài và giọng điệu như vậy.")
     rule = ("Đây là bình luận đầu tiên, trường parent là null." if nxt == 1 else
             f"Trường parent là null nếu bình luận viết thẳng về bài, hoặc là id của một bình luận trước đó (c1 đến "
-            f"c{nxt - 1}) nếu đó là câu trả lời.")
+            f"c{nxt - 1}) nếu đó là câu trả lời. Nhiều độc giả trả lời thẳng bình luận của người khác để đồng tình, "
+            "phản bác hay hỏi lại; nếu một bình luận đã có khiến bạn muốn phản hồi, hãy trả lời nó.")
     parts.append(f"Viết bình luận tiếp theo (id c{nxt}). {rule} Trả về JSON dạng "
                  "{\"parent\": null, \"text\": \"...\"}.")
     return [{"role": "system", "content": SYSTEM_PERSONA}, {"role": "user", "content": "\n\n".join(parts)}]
