@@ -11,11 +11,20 @@
 #     s-embed      E5 vectors: comment relevance, article and early-comment vectors
 #     s-pilot      conditions A, D, E on the pilot articles (prompt check; not evaluated)
 #     s-main       conditions A, B, C, D on the simulated articles (E only with MAIN_CONDITIONS)
-#     s-scale      condition A with a larger model (SCALE_MODEL, default Qwen/Qwen2.5-14B-Instruct)
+#     s-scale      condition A with a larger model (SCALE_MODEL, default Qwen/Qwen2.5-14B-Instruct-AWQ: about 30 GB
+#                  free; the unquantized Qwen/Qwen2.5-14B-Instruct needs about 42 GB)
 #     s-temp       condition A at temperature 1.0
+#     s-ar         condition AR (A plus the reply sentence of D, no examples) on the simulated articles
 #     s-rewrite    rewrite scenario: original, neutral and clickbait headlines, conditions A and C, 3 replicates
-#     s-label      sentiment labels of every run with the saved model (and incivility with INCIVILITY_WEIGHTS)
-#     s-gpu-eval   semantic similarity, relevance, Frechet distance, PhoBERT discriminators (raw and plain)
+#     s-label      sentiment labels with the saved model, and incivility labels with INCIVILITY_WEIGHTS (default
+#                  results/models/incivility/phobert_dev when it exists); RUNS="dir ..." labels only these runs and
+#                  keeps the real-comment scores
+#     s-semantic   semantic similarity, relevance (rewrite runs: against their rewritten headlines), E5 vectors and
+#                  Frechet tables of the main run and the extra runs (temp10, ar, scale when present)
+#     s-gpu-eval   s-semantic plus the PhoBERT discriminators (raw and plain)
+#     c-controversy  early controversy prediction on the server CPU (about 2 hours): main setting with ablations,
+#                  whole-thread label (all and >= 15 comments), volume label, legacy period p1, period p2
+#     s-gnn        graph network on the early reply trees: E5 vectors of the first comments, then training
 #     copy-back    print the scp commands to run on the laptop
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -25,8 +34,15 @@ LOGS=${LOGS:-$BASE/log/visim}
 export HF_HOME=${HF_HOME:-$BASE/hf_cache}
 mkdir -p "$LOGS"
 GEN=data/simulation/generated
-SCALE_MODEL=${SCALE_MODEL:-Qwen/Qwen2.5-14B-Instruct}
+SCALE_MODEL=${SCALE_MODEL:-Qwen/Qwen2.5-14B-Instruct-AWQ}
 stage=${1:-}
+
+extra_runs() {   # extra runs over the simulated articles, as DIR[:SUFFIX] (AR keeps its condition name)
+    local out=""
+    for d in temp10 scale; do [ -f "$GEN/$d/threads.jsonl" ] && out="$out $GEN/$d:$d"; done
+    [ -f "$GEN/ar/threads.jsonl" ] && out="$out $GEN/ar"
+    echo "$out"
+}
 
 free_gb() { nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits | head -1 | awk '{print int($1/1024)}'; }
 
@@ -80,11 +96,22 @@ s-main)
         $PY -u -m src.simulation.generate summary --out $GEN/main"
     ;;
 s-scale)
-    case "$SCALE_MODEL" in *AWQ*|*awq*) need=36; mem=0.75 ;; *) need=42; mem=0.88 ;; esac
+    # 14B AWQ: about 10 GB of weights; 0.5 of the 48 GB card leaves about 10 GB of KV cache, enough for one
+    # 32k-token sequence (the longest threads send about 200 earlier comments in their last chunk)
+    case "$SCALE_MODEL" in
+        *14B*AWQ*|*14B*awq*) need=30; mem=0.5; len=32768 ;;
+        *AWQ*|*awq*) need=36; mem=0.75; len=16384 ;;
+        *) need=42; mem=0.88; len=16384 ;;
+    esac
     need_gb $need
     launch scale "$PY -u -m src.simulation.generate download --model $SCALE_MODEL && \
         $PY -u -m src.simulation.generate run --out $GEN/scale --conditions A --model $SCALE_MODEL \
-        --gpu-memory $mem --max-model-len 16384 && $PY -u -m src.simulation.generate summary --out $GEN/scale"
+        --gpu-memory $mem --max-model-len $len && $PY -u -m src.simulation.generate summary --out $GEN/scale"
+    ;;
+s-ar)
+    need_gb 30
+    launch ar "$PY -u -m src.simulation.generate run --out $GEN/ar --conditions AR && \
+        $PY -u -m src.simulation.generate summary --out $GEN/ar"
     ;;
 s-temp)
     need_gb 30
@@ -107,17 +134,43 @@ s-rewrite)
     ;;
 s-label)
     need_gb 6
-    runs=$(ls -d $GEN/main $GEN/scale $GEN/temp10 $GEN/rewrite/*_r* 2>/dev/null | tr '\n' ' ' || true)
-    cmd="$PY -u -m src.simulation.label sentiment --weights results/models/sentiment/visobert_ft --runs $runs"
-    if [ -n "${INCIVILITY_WEIGHTS:-}" ]; then
-        cmd="$cmd && $PY -u -m src.simulation.label incivility --weights $INCIVILITY_WEIGHTS --runs $runs"
+    if [ -n "${RUNS:-}" ]; then
+        runs=$RUNS; keep="--skip-real"
+    else
+        runs=$(ls -d $GEN/main $GEN/scale $GEN/temp10 $GEN/ar $GEN/rewrite/*_r* 2>/dev/null | tr '\n' ' ' || true)
+        keep=""
+    fi
+    inc=${INCIVILITY_WEIGHTS:-}
+    [ -z "$inc" ] && [ -d results/models/incivility/phobert_dev ] && inc=results/models/incivility/phobert_dev
+    cmd="$PY -u -m src.simulation.label sentiment --weights results/models/sentiment/visobert_ft --runs $runs $keep"
+    if [ -n "$inc" ]; then
+        cmd="$cmd && $PY -u -m src.simulation.label incivility --weights $inc --runs $runs $keep"
     fi
     launch label "$cmd"
     ;;
+s-semantic)
+    need_gb 6
+    extra=$(extra_runs)
+    rewrite=$(ls -d $GEN/rewrite/*_r* 2>/dev/null | tr '\n' ' ' || true)
+    launch semantic "$PY -u -m src.simulation.gpu_eval --only semantic --run $GEN/main \
+        ${extra:+--extra-runs $extra} ${rewrite:+--rewrite-runs $rewrite}"
+    ;;
 s-gpu-eval)
     need_gb 10
-    extra=$(ls -d $GEN/scale $GEN/temp10 2>/dev/null | tr '\n' ' ' || true)
-    launch gpu_eval "$PY -u -m src.simulation.gpu_eval --run $GEN/main ${extra:+--extra-runs $extra} --variants raw plain"
+    extra=$(extra_runs)
+    rewrite=$(ls -d $GEN/rewrite/*_r* 2>/dev/null | tr '\n' ' ' || true)
+    launch gpu_eval "$PY -u -m src.simulation.gpu_eval --run $GEN/main ${extra:+--extra-runs $extra} \
+        ${rewrite:+--rewrite-runs $rewrite} --variants raw plain"
+    ;;
+c-controversy)
+    C="$PY -u -m src.analysis.controversy"
+    launch controversy "$C && $C --skip-ablations --label-full && \
+        $C --skip-ablations --label-full --min-comments 15 && $C --skip-ablations --label volume && \
+        $C --skip-ablations --legacy --period p1 && $C --skip-ablations --period p2"
+    ;;
+s-gnn)
+    need_gb 4
+    launch gnn "$PY -u -m src.analysis.controversy_gnn vectors && $PY -u -m src.analysis.controversy_gnn run"
     ;;
 copy-back)
     here=$(pwd)
@@ -131,7 +184,7 @@ scp -r dc_2_user01:$here/$GEN ./server_generated     # then move the run folders
 EOF
     ;;
 *)
-    sed -n '2,20p' "$0"
+    sed -n '2,25p' "$0"
     exit 2
     ;;
 esac

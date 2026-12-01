@@ -3,7 +3,8 @@
 Replaces the Kaggle notebooks for the second round of models and keeps the weights. For each seed:
 5-fold stratified cross-validation on dev (seed 42 split) gives out-of-fold dev scores; a model fitted on all
 of dev (plus the public train.csv with --with-train) scores the whole corpus. Probabilities are averaged over
-seeds. Binary tasks get the F1-optimal threshold of the out-of-fold scores.
+seeds. Binary tasks get the F1-optimal threshold of the out-of-fold scores; the report also gives the
+out-of-fold F1 when each fold's threshold is chosen on the other folds (the first F1 is optimistic).
 
     python -m src.classifiers.finetune incivility --model vinai/phobert-base-v2 --segment --name phobert_dev
     python -m src.classifiers.finetune clickbait --model vinai/phobert-base-v2 --with-train --name phobert_vc_dev
@@ -31,8 +32,8 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import StratifiedKFold
 
-from .common import (CSV_ENCODING, LABEL_VALUES, RESULTS_DIR, SEED, f1_threshold, load_corpus, load_dev,
-                     load_train, round_scores, run_info)
+from .common import (CSV_ENCODING, LABEL_VALUES, RESULTS_DIR, SEED, cross_fold_threshold, f1_threshold,
+                     load_corpus, load_dev, load_train, round_scores, run_info)
 
 MENTION = re.compile(r"@USER_[0-9a-f]+\s*:?", re.IGNORECASE)
 FOLDS = 5
@@ -209,8 +210,13 @@ def main(argv=None) -> int:
         threshold = f1_threshold(y, oof[:, 1])
         report["threshold_f1"] = threshold
         from sklearn.metrics import average_precision_score, f1_score
+        cv_pred, cv_thresholds = cross_fold_threshold(y, oof[:, 1], folds)
         report["oof"] = {"f1": round(float(f1_score(y, oof[:, 1] >= threshold)), 4),
-                         "pr_auc": round(float(average_precision_score(y, oof[:, 1])), 4)}
+                         "pr_auc": round(float(average_precision_score(y, oof[:, 1])), 4),
+                         # threshold of each fold chosen on the other folds: an estimate free of the optimism of
+                         # choosing the threshold on the scores it is evaluated on
+                         "f1_cross_fold_threshold": round(float(f1_score(y, cv_pred)), 4),
+                         "cross_fold_thresholds": cv_thresholds}
     else:
         from sklearn.metrics import f1_score
         report["oof"] = {"macro_f1": round(float(f1_score(y, oof.argmax(1), average="macro")), 4)}

@@ -3,22 +3,26 @@
     semantic       semantic_mean_cosine of each thread: mean cosine similarity over all pairs of its comments,
                    with multilingual E5 embeddings (intfloat/multilingual-e5-base, mean pooling, "query: "
                    prefix, normalized). Writes data/simulation/generated/real_semantic.csv (every real
-                   thread, comments of the first 48 hours) and, for the main run and every --extra-runs folder,
-                   <run>/semantic.csv and <run>/relevance.csv (thread means of the cosine of each simulated comment
-                   with the article title, cos_title, and with the article body, cos_body: the same quantities as
-                   data/processed/comment_relevance.parquet for real comments). With the main run it also writes
-                   <run>/frechet.csv: the Frechet distance between the E5 vectors of the real comments of the
-                   simulated articles and those of each source (every condition of the run, and the retrieval
-                   baseline as a control), with a 95% interval from FRECHET_BOOT article-level bootstrap samples.
+                   thread, comments of the first 48 hours) and, for the main run, every --extra-runs folder and every
+                   --rewrite-runs folder, <run>/semantic.csv and <run>/relevance.csv (thread means of the cosine of
+                   each simulated comment with the headline it was written under, cos_title, and with the article as
+                   shown, cos_body: the same quantities as data/processed/comment_relevance.parquet for real comments;
+                   a rewrite run uses the rewritten headline named in its run.json, or the CSV of --titles DIR=CSV).
+                   The E5 vectors of the real comments (simulated and retrieval-baseline articles) and of the main and
+                   extra runs are saved (src.simulation.frechet: real_e5_vectors.npz, <run>/e5_vectors.npz), and the
+                   Frechet tables are computed from them: <run>/frechet.csv and <run>/frechet_diff.csv (Bayesian
+                   bootstrap over articles shared by all sources, paired differences, real split-half floor). The
+                   tables can be recomputed on a CPU from the saved vectors with `python -m src.simulation.frechet`.
     discriminator  PhoBERT (vinai/phobert-base-v2, input segmented with pyvi as for clickbait) fine-tuned to tell
                    real from simulated comments, on the same data and 5-fold split by article as the classic
-                   discriminators (evaluate.discriminator_sets); out-of-fold scores in
+                   discriminators (evaluate.discriminator_sets, failed threads left out); out-of-fold scores in
                    <run>/phobert_discriminator.csv (versus, model, article_id, y, score). Variant `plain` trains on
                    lower-cased text without punctuation or digits (model name with suffix -plain). If the PhoBERT
                    tokenizer cannot be loaded, ViSoBERT (uitnlp/visobert, no segmentation) is used and named.
 
     python -m src.simulation.gpu_eval                 # both, on data/simulation/generated/main
-    python -m src.simulation.gpu_eval --only semantic --extra-runs data/simulation/generated/scale
+    python -m src.simulation.gpu_eval --only semantic --extra-runs data/simulation/generated/temp10:temp10 \
+        data/simulation/generated/ar --rewrite-runs data/simulation/generated/rewrite/*_r*
     python -m src.simulation.gpu_eval --only discriminator --variants raw plain
 Then locally: python -m src.simulation.evaluate (it picks the files up).
 """
@@ -34,17 +38,18 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ..classifiers.common import CSV_ENCODING, SEED, run_info
+from ..classifiers.common import CSV_ENCODING, ROOT, SEED, run_info
 from ..features.embeddings import embed as embed_texts
 from ..processing.snapshot import PROCESSED_DIR
-from .evaluate import GENERATED, MENTION, discriminator_sets, plain
+from . import evaluate as ev
+from . import frechet as fr
+from .evaluate import GENERATED, MENTION, discriminator_sets, parse_extra, plain
 from .generate import prefer_ipv4
 from .prompts import SIM_DIR
 
 EMBEDDER = "intfloat/multilingual-e5-base"
 PHOBERT, FALLBACK = "vinai/phobert-base-v2", "uitnlp/visobert"
 EPOCHS, LR, BATCH, MAX_LEN = 3, 2e-5, 32, 128
-FRECHET_BOOT = 200
 
 
 def device():
@@ -66,93 +71,80 @@ def mean_pair_cosine(v: np.ndarray) -> float:
 
 
 def run_comments(run: Path) -> pd.DataFrame:
+    """Every simulated comment of a run (failed threads included: semantic.csv and relevance.csv are per thread, and
+    the evaluation drops the failed threads itself)."""
     rows = []
     with open(run / "threads.jsonl", encoding="utf-8") as f:
         for r in map(json.loads, f):
-            rows += [(r["article_id"], r["condition"], x["text"]) for x in r["comments"]]
-    return pd.DataFrame(rows, columns=["article_id", "condition", "text"])
+            rows += [(r["article_id"], r["condition"], x["id"], x["text"]) for x in r["comments"]]
+    return pd.DataFrame(rows, columns=["article_id", "condition", "id", "text"])
 
 
-def frechet(a: np.ndarray, b: np.ndarray) -> float:
-    """Frechet distance between Gaussians fitted to two sets of vectors."""
-    from scipy.linalg import sqrtm
-    mu = a.mean(0) - b.mean(0)
-    ca, cb = np.cov(a, rowvar=False), np.cov(b, rowvar=False)
-    root = sqrtm(ca @ cb)
-    if np.iscomplexobj(root):
-        root = root.real
-    return float(mu @ mu + np.trace(ca + cb - 2 * root))
+def run_titles(run: Path, override: str | None = None) -> dict[str, str]:
+    """Headlines a run was generated with: the CSV given as override, else the `titles` file named in run.json
+    (rewrite scenario), else none (original headlines)."""
+    path = override
+    if path is None and (run / "run.json").exists():
+        path = json.loads((run / "run.json").read_text(encoding="utf-8")).get("titles")
+    if not path:
+        return {}
+    path = Path(path) if Path(path).exists() else ROOT / path
+    t = pd.read_csv(path, dtype={"article_id": str}, encoding=CSV_ENCODING)
+    return dict(zip(t["article_id"], t["title"]))
 
 
-def frechet_table(real: pd.DataFrame, real_v: np.ndarray, sources: dict[str, tuple[pd.DataFrame, np.ndarray]],
-                  n_boot: int = FRECHET_BOOT) -> pd.DataFrame:
-    """Per source: distance to the real comments, and an interval from resampling articles (the same articles
-    for both sides, each source keyed by the simulated article it stands for)."""
-    rng = np.random.default_rng(SEED)
-    real_idx = real.groupby("article_id").indices
-    rows = []
-    for name, (frame, vec) in sources.items():
-        idx = frame.groupby("article_id").indices
-        arts = sorted(set(idx) & set(real_idx))
-        boot = []
-        for _ in range(n_boot):
-            take = rng.choice(len(arts), len(arts))
-            ra = np.concatenate([real_idx[arts[i]] for i in take])
-            sa = np.concatenate([idx[arts[i]] for i in take])
-            boot.append(frechet(real_v[ra], vec[sa]))
-        allr = np.concatenate([real_idx[a] for a in arts])
-        alls = np.concatenate([idx[a] for a in arts])
-        lo, hi = np.percentile(boot, [2.5, 97.5])
-        rows.append({"source": name, "articles": len(arts), "comments_real": len(allr), "comments_source": len(alls),
-                     "frechet": frechet(real_v[allr], vec[alls]), "ci_low": lo, "ci_high": hi})
-        print(f"frechet {name} done", flush=True)
-    return pd.DataFrame(rows)
+def relevance(sim: pd.DataFrame, s_v: np.ndarray, arts: pd.DataFrame, titles: dict[str, str]) -> pd.DataFrame:
+    """Thread means of the cosine of each comment with the headline it was written under (cos_title) and with the
+    article as shown (that headline, sapo and body: cos_body)."""
+    a = arts[arts["article_id"].isin(set(sim["article_id"]))].reset_index(drop=True)
+    a["title"] = a["article_id"].map(titles).fillna(a["title"])
+    title_v = embed_texts(a["title"].fillna("").tolist(), max_length=64)
+    body_v = embed_texts((a["title"].fillna("") + ". " + a["sapo"].fillna("") + " " + a["body"].fillna("")).tolist(),
+                         batch=32, max_length=512)
+    pos = sim["article_id"].map({x: i for i, x in enumerate(a["article_id"])}).to_numpy()
+    rel = sim.assign(cos_title=(s_v * title_v[pos]).sum(1), cos_body=(s_v * body_v[pos]).sum(1))
+    return rel.groupby(["article_id", "condition"])[["cos_title", "cos_body"]].mean().round(4).reset_index()
 
 
-def semantic(run: Path, extra: list[Path] = (), n_boot: int = FRECHET_BOOT) -> dict:
-    c = pd.read_parquet(PROCESSED_DIR / "comments.parquet", columns=["article_id", "text", "within_48h"])
+def semantic(run: Path, extra: list[tuple[Path, str]] = (), rewrite: list[Path] = (),
+             titles: dict[str, str] | None = None, n_boot: int = fr.N_BOOT, floor_repeats: int = fr.FLOOR_REPEATS,
+             include_failed: bool = False) -> dict:
+    """semantic.csv and relevance.csv of every run; E5 vectors of the real comments and of the main and extra runs
+    (frechet.VECTORS), then the Frechet tables (src.simulation.frechet)."""
+    titles = titles or {}
+    c = pd.read_parquet(PROCESSED_DIR / "comments.parquet", columns=["comment_id", "article_id", "text", "within_48h"])
     c = c[c["within_48h"]].reset_index(drop=True)
     c["article_id"] = c["article_id"].astype(str)
     c_v = embed(c["text"].tolist())
     real = pd.DataFrame([{"article_id": a, "semantic_mean_cosine": round(mean_pair_cosine(c_v[idx]), 4)}
                          for a, idx in c.groupby("article_id").indices.items()])
     real.to_csv(GENERATED / "real_semantic.csv", index=False, encoding=CSV_ENCODING)
+    chosen = set(pd.read_csv(SIM_DIR / "articles.csv", dtype={"article_id": str}, encoding=CSV_ENCODING)["article_id"])
+    ret = pd.read_csv(SIM_DIR / "retrieval.csv", dtype={"article_id": str, "baseline_article_id": str},
+                      encoding=CSV_ENCODING)
+    keep = c["article_id"].isin(chosen | set(ret["baseline_article_id"])).to_numpy()
+    fr.save_vectors(fr.REAL_VECTORS, c_v[keep], article_id=c.loc[keep, "article_id"],
+                    comment_id=c.loc[keep, "comment_id"].astype(str))
     arts = pd.read_parquet(PROCESSED_DIR / "articles.parquet", columns=["article_id", "title", "sapo", "body"])
     arts["article_id"] = arts["article_id"].astype(str)
     report = {"embedder": EMBEDDER, "real_threads": len(real), "mean_real": round(float(real["semantic_mean_cosine"]
                                                                                           .mean()), 4)}
-    main_vectors = None
-    for r in [run, *extra]:
+    vector_runs = {Path(run), *[Path(p) for p, _ in extra]}
+    for r in [Path(run), *[Path(p) for p, _ in extra], *map(Path, rewrite)]:
         sim = run_comments(r)
         s_v = embed(sim["text"].tolist())
         s = pd.DataFrame([{"article_id": a, "condition": k, "semantic_mean_cosine": round(mean_pair_cosine(s_v[idx]), 4)}
                           for (a, k), idx in sim.groupby(["article_id", "condition"]).indices.items()])
         s.to_csv(r / "semantic.csv", index=False, encoding=CSV_ENCODING)
-        a = arts[arts["article_id"].isin(set(sim["article_id"]))].reset_index(drop=True)
-        title_v = embed_texts(a["title"].fillna("").tolist(), max_length=64)
-        body_v = embed_texts((a["title"].fillna("") + ". " + a["sapo"].fillna("") + " " + a["body"].fillna("")).tolist(),
-                             batch=32, max_length=512)
-        pos = sim["article_id"].map({x: i for i, x in enumerate(a["article_id"])}).to_numpy()
-        rel = sim.assign(cos_title=(s_v * title_v[pos]).sum(1), cos_body=(s_v * body_v[pos]).sum(1))
-        rel.groupby(["article_id", "condition"])[["cos_title", "cos_body"]].mean().round(4).reset_index().to_csv(
-            r / "relevance.csv", index=False, encoding=CSV_ENCODING)
-        report[r.name] = {"simulated_threads": len(s),
+        shown = run_titles(r, titles.get(str(r)))
+        relevance(sim, s_v, arts, shown).to_csv(r / "relevance.csv", index=False, encoding=CSV_ENCODING)
+        if r in vector_runs:
+            fr.save_vectors(r / fr.VECTORS, s_v, article_id=sim["article_id"], condition=sim["condition"], id=sim["id"])
+        report[str(r)] = {"simulated_threads": len(s), "rewritten_titles": len(shown),
                           "mean_by_condition": s.groupby("condition")["semantic_mean_cosine"].mean().round(4).to_dict()}
-        if r == run:
-            main_vectors = (sim, s_v)
-    sim, s_v = main_vectors
-    chosen = set(pd.read_csv(SIM_DIR / "articles.csv", dtype={"article_id": str}, encoding=CSV_ENCODING)["article_id"])
-    keep = c["article_id"].isin(chosen).to_numpy()
-    real_c, real_v = c[keep].reset_index(drop=True), c_v[keep]
-    sources = {k: (g.reset_index(drop=True), s_v[g.index.to_numpy()]) for k, g in sim.groupby("condition")}
-    ret = pd.read_csv(SIM_DIR / "retrieval.csv", dtype={"article_id": str, "baseline_article_id": str},
-                      encoding=CSV_ENCODING)
-    base = c.reset_index().merge(ret.rename(columns={"article_id": "target", "baseline_article_id": "article_id"}),
-                                 on="article_id")
-    sources["retrieval"] = (base[["target"]].rename(columns={"target": "article_id"}), c_v[base["index"].to_numpy()])
-    fr = frechet_table(real_c, real_v, sources, n_boot)
-    fr.round(4).to_csv(run / "frechet.csv", index=False, encoding=CSV_ENCODING)
-    report["frechet"] = fr.round(3).to_dict("records")
+    table, diff = fr.run(Path(run), [(Path(p), x) for p, x in extra], include_failed, n_boot, floor_repeats)
+    report["frechet"] = table.round(4).to_dict("records")
+    report["frechet_diff"] = diff.round(4).to_dict("records")
     return report
 
 
@@ -239,19 +231,32 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="GPU parts of the simulation evaluation")
     p.add_argument("--run", default=str(GENERATED / "main"))
     p.add_argument("--only", choices=["semantic", "discriminator"])
-    p.add_argument("--extra-runs", nargs="*", default=[], help="further run folders for semantic.csv and relevance.csv")
+    p.add_argument("--extra-runs", nargs="*", default=[],
+                   help="DIR[:SUFFIX] of further runs over the same articles (temperature, larger model, AR): "
+                        "semantic.csv, relevance.csv, vectors and Frechet rows")
+    p.add_argument("--rewrite-runs", nargs="*", default=[],
+                   help="rewrite-scenario run folders: semantic.csv and relevance.csv only, cos_title against the "
+                        "headline of run.json (`titles`) unless --titles names another")
+    p.add_argument("--titles", nargs="*", default=[], help="DIR=CSV: headlines (article_id,title) of that run")
+    p.add_argument("--include-failed", action="store_true", help="keep threads flagged failed (Frechet, discriminator)")
     p.add_argument("--variants", nargs="+", default=["raw", "plain"], choices=["raw", "plain"])
-    p.add_argument("--frechet-boot", type=int, default=FRECHET_BOOT)
+    p.add_argument("--frechet-boot", type=int, default=fr.N_BOOT)
+    p.add_argument("--floor-repeats", type=int, default=fr.FLOOR_REPEATS)
     a = p.parse_args(argv)
+    ev.INCLUDE_FAILED = a.include_failed
     prefer_ipv4()
     run = Path(a.run)
-    report = {**run_info(), "device": device()}
+    titles = {str(Path(k)): v for k, v in (x.split("=", 1) for x in a.titles)}
+    path = GENERATED / "gpu_eval.json"
+    report = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}   # keep the other part's report
+    report.update({**run_info(), "device": device()})
     if a.only != "discriminator":
-        report["semantic"] = semantic(run, [Path(x) for x in a.extra_runs], a.frechet_boot)
+        report["semantic"] = semantic(run, parse_extra(a.extra_runs), a.rewrite_runs, titles, a.frechet_boot,
+                                      a.floor_repeats, a.include_failed)
         print(json.dumps(report["semantic"], ensure_ascii=False), flush=True)
     if a.only != "semantic":
         report["discriminator"] = discriminator(run, a.variants)
-    (GENERATED / "gpu_eval.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0
 

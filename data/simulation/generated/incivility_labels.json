@@ -1,0 +1,57 @@
+{
+  "data": "data/tasks",
+  "seed": 42,
+  "created_at": "2026-12-01T04:31:00+00:00",
+  "git_commit": "d76e2de",
+  "config": "phobert_dev",
+  "weights": "results/models/incivility/phobert_dev",
+  "decision_threshold": 0.3147,
+  "reproduction": {
+    "non_dev_comments": 67234,
+    "agreement": 1.0
+  },
+  "main": {
+    "comments": 34668,
+    "uncivil_share": 0.0036
+  },
+  "clickbait_r0": {
+    "comments": 4562,
+    "uncivil_share": 0.0022
+  },
+  "clickbait_r1": {
+    "comments": 4562,
+    "uncivil_share": 0.0026
+  },
+  "clickbait_r2": {
+    "comments": 4562,
+    "uncivil_share": 0.0026
+  },
+  "neutral_r0": {
+    "comments": 5840,
+    "uncivil_share": 0.0034
+  },
+  "neutral_r1": {
+    "comments": 5840,
+    "uncivil_share": 0.0046
+  },
+  "neutral_r2": {
+    "comments": 5840,
+    "uncivil_share": 0.0027
+  },
+  "original_r0": {
+    "comments": 10402,
+    "uncivil_share": 0.0021
+  },
+  "original_r1": {
+    "comments": 10402,
+    "uncivil_share": 0.0028
+  },
+  "original_r2": {
+    "comments": 10402,
+    "uncivil_share": 0.0027
+  },
+  "temp10": {
+    "comments": 8682,
+    "uncivil_share": 0.0036
+  }
+}

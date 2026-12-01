@@ -16,8 +16,11 @@
 #     sim-sample    articles, pilot, examples, personas, baselines, rewrite title sheets  -> STOP: write titles
 #     sim-titles    check the rewritten titles with the clickbait model
 #     sim-label     incivility labels of the simulated runs (only when the final incivility model is TF-IDF)
-#     sim-eval      evaluation, controversy transfer, rewrite scenario, classifier-check sheet -> STOP: label it
-#     sim-check     score the classifier check
+#     sim-eval      evaluation, controversy transfer, rewrite scenario, classifier-check sheet (drawn only when
+#                   none is labelled yet) -> STOP: label it
+#     sim-frechet   Frechet tables from the saved E5 vectors (no GPU; sim-eval also does it)
+#     sim-types     blind comment-type sheet (TYPES_SHEET, default data/simulation/comment_types.csv) -> STOP: label it
+#     sim-check     score the classifier check and, when labelled, the comment types
 #     test          unit tests
 # Nothing here deletes data; the runbook says when to remove data/raw/ by hand.
 set -euo pipefail
@@ -28,9 +31,17 @@ GEN=data/simulation/generated
 LOGS=${LOGS:-logs}
 PAGES=${PAGES:-60}          # category pages to scan; set from the probe
 MIN_PUBLISHED=${MIN_PUBLISHED:-2026-10-11}
+TYPES_SHEET=${TYPES_SHEET:-data/simulation/comment_types.csv}
 stage=${1:-}
 
 run() { echo "+ $*"; "$@"; }
+
+extra_runs() {   # extra runs over the simulated articles, as DIR[:SUFFIX] (AR keeps its condition name)
+    local out=""
+    for d in $GEN/scale* $GEN/temp*; do [ -f "$d/threads.jsonl" ] && out="$out $d:$(basename "$d")"; done
+    [ -f "$GEN/ar/threads.jsonl" ] && out="$out $GEN/ar"
+    echo "$out"
+}
 
 case "$stage" in
 crawl-probe)
@@ -129,26 +140,40 @@ sim-titles)
     run $PY -m src.simulation.label titles --titles data/simulation/rewritten_clickbait.csv
     ;;
 sim-label)
-    runs=$(ls -d $GEN/main $GEN/scale* $GEN/temp* $GEN/rewrite/*_r* 2>/dev/null | tr '\n' ' ')
+    runs=$(ls -d $GEN/main $GEN/scale* $GEN/temp* $GEN/ar $GEN/rewrite/*_r* 2>/dev/null | tr '\n' ' ')
     run $PY -m src.simulation.label incivility --runs $runs
     ;;
 sim-eval)
-    extra=""
-    for d in $GEN/scale* $GEN/temp*; do [ -d "$d" ] && extra="$extra $d:$(basename "$d")"; done
+    extra=$(extra_runs)
     run $PY -m src.simulation.evaluate --run $GEN/main ${extra:+--extra $extra}
     run $PY -m src.simulation.transfer --run $GEN/main
     run $PY -m src.simulation.rewrite evaluate
-    run $PY -m src.simulation.label check-sample
-    echo "STOP: label data/simulation/label_check.csv blind (sentiment, uncivil), then stage sim-check"
+    if [ -f data/simulation/label_check.csv ]; then
+        echo "data/simulation/label_check.csv exists: not drawn again (stage sim-check scores it)"
+    else
+        run $PY -m src.simulation.label check-sample
+        echo "STOP: label data/simulation/label_check.csv blind (sentiment, uncivil), then stage sim-check"
+    fi
+    ;;
+sim-frechet)
+    extra=$(extra_runs)
+    run $PY -m src.simulation.frechet --run $GEN/main ${extra:+--extra $extra}
+    ;;
+sim-types)
+    run $PY -m src.simulation.label types-sample --sheet "$TYPES_SHEET"
+    echo "STOP: give each comment of $TYPES_SHEET one type blind, then stage sim-check"
     ;;
 sim-check)
     run $PY -m src.simulation.label check-score
+    if [ -f "$TYPES_SHEET" ]; then
+        run $PY -m src.simulation.label types-score --sheet "$TYPES_SHEET" || echo "comment types not labelled yet"
+    fi
     ;;
 test)
     run $PY -m pytest -q -p no:cacheprovider
     ;;
 *)
-    sed -n '2,24p' "$0"
+    sed -n '2,25p' "$0"
     exit 2
     ;;
 esac

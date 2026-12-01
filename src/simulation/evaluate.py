@@ -1,11 +1,21 @@
 """Evaluation of the simulated threads against the real ones (reader simulation).
 
 Sources per simulated article: the real thread (comments of the first 48 hours), the simulated threads of every
-condition in the run (A to E) and of extra runs (`--extra DIR:SUFFIX`, e.g. a larger model: its condition A becomes
-source A_SUFFIX), and two baselines without an LLM: `retrieval` (the real thread of an earlier article of the same
-category, data/simulation/retrieval.csv) and `category_mean` (per metric, the mean over earlier articles of the
-same category with at least 15 comments, outside the simulated set; all such articles of the category when fewer
-than 5 are earlier).
+condition in the run (A to E, AR) and of extra runs (`--extra DIR:SUFFIX`, e.g. a larger model: its condition A
+becomes source A_SUFFIX; `--extra DIR` keeps the condition names, e.g. the AR run), and four baselines without an LLM:
+    retrieval      the real thread of an earlier article of the same category with the closest number of comments
+                   (data/simulation/retrieval.csv; not chosen by content, and most of these articles are from the
+                   second period)
+    category_mean  per metric, the mean over earlier articles of the same category with at least 15 comments, outside
+                   the simulated set (all such articles of the category when fewer than 5 are earlier)
+    knn10          content: per metric, the mean over the KNN first-period articles (at least 15 comments, outside
+                   the set) most similar to the article by the cosine of their E5 article vectors
+                   (data/processed/article_embeddings.npz). The articles of examples_retrieved.csv are not used: they
+                   were picked for one usable example comment, and most of them have fewer than 15 comments
+    ridge          content: per metric, a ridge regression (standardized inputs, penalty by leave-one-out CV) on the
+                   E5 article vector and the log number of comments (the simulated threads are given that number
+                   too), trained on the same first-period articles, which were all published before the simulated ones
+Threads flagged failed by the generator (unfinished after the retries) are left out unless --include-failed.
 
 Thread metrics, computed the same way for every source:
     structure   reply_ratio, max_depth, structural_virality (real threads: recovered tree)
@@ -21,10 +31,12 @@ Thread metrics, computed the same way for every source:
 Metrics whose inputs are missing are left out.
 
 Tests (written to results/simulation_eval/):
-    distribution.csv   real vs each source: Mann-Whitney U, Kolmogorov-Smirnov, Cliff's delta (source vs real), BH
+    distribution.csv   real vs each source: Mann-Whitney U, Kolmogorov-Smirnov, Cliff's delta (source vs real) and,
+                       on the same articles, the paired Wilcoxon signed-rank test with the median paired difference
+                       (source - real); BH per test
     conditions.csv     per-article absolute error |source - real|; Wilcoxon signed-rank between sources (A vs B,
                        A vs C, A vs D, B vs D, A vs E, A vs each extra source, A vs C within clickbait and other
-                       articles, each condition vs each baseline)
+                       articles, A vs AR, AR vs D, each condition vs each baseline)
     spearman.csv       per metric and source, Spearman correlation with the real values over the articles
     spearman_diff.csv  paired bootstrap over articles of rho(condition) - rho(baseline), per metric: does a
                        condition rank the articles better than the baselines?
@@ -34,12 +46,17 @@ Tests (written to results/simulation_eval/):
                        Retrieval comments (real comments of other articles) are the control (AUC near 0.5). PhoBERT
                        rows are added from <run>/phobert_discriminator.csv (src.simulation.gpu_eval)
     discriminator_features.csv  standardized style coefficients and the strongest word n-grams of each side
-    frechet.csv        copied from <run>/frechet.csv (src.simulation.gpu_eval): Frechet distance between the E5
-                       vectors of real and source comments, with an article-bootstrap interval
+    frechet.csv        Frechet distance between the E5 vectors of real and source comments (src.simulation.frechet,
+    frechet_diff.csv   recomputed here from the saved vectors when they exist, else copied from the run folder):
+                       Bayesian-bootstrap intervals over articles shared by all sources, paired differences between
+                       sources, and the real split-half floor
     thread_metrics.csv one row per article and source
+    metrics.json       means by source, AUCs, rankings better than a baseline, and the generation record of each run
+                       (threads, failed threads, retried chunks and, for runs that keep them, rejections by problem,
+                       per condition; run.json totals)
 The headline rewrite scenario is evaluated by src.simulation.rewrite.
 
-    python -m src.simulation.evaluate [--run data/simulation/generated/main] [--extra DIR:SUFFIX ...]
+    python -m src.simulation.evaluate [--run data/simulation/generated/main] [--extra DIR[:SUFFIX] ...] [--include-failed]
 """
 from __future__ import annotations
 
@@ -70,7 +87,9 @@ from .prompts import CONDITIONS as ALL_CONDITIONS, SIM_DIR, text_key
 OUT = RESULTS_DIR / "simulation_eval"
 GENERATED = SIM_DIR / "generated"
 CONDITIONS = list(ALL_CONDITIONS)   # narrowed to the sources present by metric_table()
-BASELINES = ["retrieval", "category_mean"]
+BASELINES = ["retrieval", "category_mean", "knn10", "ridge"]   # narrowed to the baselines built by metric_table()
+KNN = 10
+INCLUDE_FAILED = False   # keep threads the generator gave up on (set by --include-failed)
 METRICS = ["reply_ratio", "max_depth", "structural_virality", "mean_length", "self_bleu_4", "semantic_mean_cosine",
            "cos_body", "title_minus_body", "p_neg", "p_neg_hard", "p_uncivil", "neg_reply_share", "polarization"]
 RELEVANCE = PROCESSED_DIR / "comment_relevance.parquet"
@@ -157,11 +176,18 @@ def relevance_means(g: pd.DataFrame) -> dict:
     return {"cos_body": float(g["cos_body"].mean()), "title_minus_body": float((g["cos_title"] - g["cos_body"]).mean())}
 
 
+def load_threads(run: Path, include_failed: bool | None = None) -> list[dict]:
+    """Records of <run>/threads.jsonl, without the threads flagged failed unless include_failed (default:
+    INCLUDE_FAILED)."""
+    keep_failed = INCLUDE_FAILED if include_failed is None else include_failed
+    with open(Path(run) / "threads.jsonl", encoding="utf-8") as f:
+        return [r for r in map(json.loads, f) if keep_failed or r.get("failed") is None]
+
+
 def simulated_comments(run: Path) -> pd.DataFrame:
     rows = []
-    with open(run / "threads.jsonl", encoding="utf-8") as f:
-        for r in map(json.loads, f):
-            rows += [{"article_id": r["article_id"], "condition": r["condition"], **c} for c in r["comments"]]
+    for r in load_threads(run):
+        rows += [{"article_id": r["article_id"], "condition": r["condition"], **c} for c in r["comments"]]
     keys = ["article_id", "condition", "id"]
     s = read_scores(run / "sentiment_scores.csv", keys).rename(columns={"label": "sentiment"})
     u = read_scores(run / "incivility_scores.csv", keys).rename(columns={"label": "uncivil", "score": "p_uncivil"})
@@ -211,23 +237,56 @@ def metric_names(table: pd.DataFrame) -> list[str]:
     return [m for m in METRICS if m in table and table[m].notna().any()]
 
 
+def content_baselines(real_all: pd.DataFrame, chosen: pd.DataFrame, names: list[str]) -> list[pd.DataFrame]:
+    """knn10 and ridge (see the module docstring); empty when the article vectors are missing."""
+    from sklearn.linear_model import RidgeCV
+
+    from ..features.embeddings import ARTICLE_VECTORS, load_article_vectors
+    if not ARTICLE_VECTORS.exists():
+        return []
+    ids, body, _ = load_article_vectors()
+    pos = {a: i for i, a in enumerate(ids)}
+    pool = real_all[(real_all["period"] == "p1") & ~real_all["article_id"].isin(set(chosen["article_id"]))
+                    & (real_all["size"] >= MIN_COMMENTS) & real_all["article_id"].isin(pos)].reset_index(drop=True)
+    target = real_all.set_index("article_id").loc[[a for a in chosen["article_id"] if a in pos]].reset_index()
+    if pool["published"].max() >= target["published"].min():
+        raise ValueError("content baselines: a training article is not older than every simulated article")
+    p_vec = body[[pos[a] for a in pool["article_id"]]].astype(np.float64)
+    t_vec = body[[pos[a] for a in target["article_id"]]].astype(np.float64)
+    cos = t_vec @ p_vec.T
+    knn = []
+    for i, a in enumerate(target["article_id"]):
+        top = np.argsort(-cos[i])[:KNN]
+        knn.append({"article_id": a, "source": "knn10", "n_used": KNN, **pool.loc[top, names].mean().to_dict()})
+    x_tr = np.column_stack([p_vec, np.log1p(pool["size"].to_numpy(float))])
+    x_te = np.column_stack([t_vec, np.log1p(target["size"].to_numpy(float))])
+    ridge = pd.DataFrame({"article_id": target["article_id"], "source": "ridge", "n_used": len(pool)})
+    for m in names:
+        ok = pool[m].notna().to_numpy()
+        model = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(0, 5, 21))).fit(x_tr[ok], pool.loc[ok, m])
+        ridge[m] = model.predict(x_te)
+    return [pd.DataFrame(knn), ridge]
+
+
 def metric_table(run: Path, extra: list[tuple[Path, str]] = ()) -> tuple[pd.DataFrame, pd.DataFrame,
                                                                           pd.DataFrame, pd.DataFrame]:
     chosen = pd.read_csv(SIM_DIR / "articles.csv", dtype={"article_id": str}, encoding=CSV_ENCODING)
     retrieval = pd.read_csv(SIM_DIR / "retrieval.csv", dtype={"article_id": str, "baseline_article_id": str},
                             encoding=CSV_ENCODING)
-    arts = pd.read_parquet(PROCESSED_DIR / "articles.parquet", columns=["article_id", "category", "published_at"])
+    arts = pd.read_parquet(PROCESSED_DIR / "articles.parquet",
+                           columns=["article_id", "category", "published_at", "period"])
     arts["article_id"] = arts["article_id"].astype(str)
     arts["published"] = pd.to_datetime(arts["published_at"], utc=True)
     real_c = real_comments()
     sim_c = simulated_comments(run)
     real_all = real_table(real_c).merge(arts, on="article_id")
     ids = set(chosen["article_id"])
-    parts = [real_all[real_all["article_id"].isin(ids)].assign(source="real"), simulated_table(sim_c, run)]
+    sim_parts = [simulated_table(sim_c, run)]
     for path, suffix in extra:
-        parts.append(simulated_table(simulated_comments(path), path, suffix))
-    CONDITIONS[:] = sorted({x for part in parts[1:] for x in part["source"].unique()})
+        sim_parts.append(simulated_table(simulated_comments(path), path, suffix))
+    CONDITIONS[:] = sorted({x for part in sim_parts for x in part["source"].unique()})
     by_id = real_all.set_index("article_id")
+    parts = [real_all[real_all["article_id"].isin(ids)].assign(source="real"), *sim_parts]
     parts.append(retrieval[["article_id", "baseline_article_id"]].merge(
         real_all.rename(columns={"article_id": "baseline_article_id"}), on="baseline_article_id")
         .drop(columns="baseline_article_id").assign(source="retrieval"))
@@ -240,7 +299,10 @@ def metric_table(run: Path, extra: list[tuple[Path, str]] = ()) -> tuple[pd.Data
         means.append({"article_id": a.article_id, "source": "category_mean", "n_used": len(use),
                       **use[metric_names(real_all)].mean().to_dict()})
     parts.append(pd.DataFrame(means))
-    names = [m for m in metric_names(real_all) if all(m in part for part in parts[1:-2])]
+    names = [m for m in metric_names(real_all) if all(m in part for part in sim_parts)]
+    parts += content_baselines(real_all, chosen, names)
+    BASELINES[:] = [b for b in ["retrieval", "category_mean", "knn10", "ridge"]
+                    if any((part["source"] == b).any() for part in parts[1 + len(sim_parts):])]
     table = pd.concat(parts, ignore_index=True)[["article_id", "source", "size", *names, "n_used"]]
     table = table.merge(chosen[["article_id", "category", "clickbait"]], on="article_id")
     return table, real_c[real_c["article_id"].isin(ids)], sim_c, retrieval
@@ -269,12 +331,18 @@ def distribution_tests(table: pd.DataFrame) -> pd.DataFrame:
         for src in CONDITIONS + ["retrieval"]:
             d = w[["real", src]].dropna()
             x, y = d[src].to_numpy(), d["real"].to_numpy()
+            diff = x - y
+            try:
+                p_w = wilcoxon(x, y).pvalue if (diff != 0).any() else 1.0
+            except ValueError:
+                p_w = math.nan
             rows.append({"metric": m, "source": src, "n": len(d), "median_real": np.median(y),
                          "median_source": np.median(x), "cliffs_delta": cliffs_delta(x, y),
                          "p_mannwhitney": mannwhitneyu(x, y, alternative="two-sided").pvalue,
-                         "p_ks": ks_2samp(x, y).pvalue})
+                         "p_ks": ks_2samp(x, y).pvalue, "median_paired_difference": float(np.median(diff)),
+                         "source_higher_share": float((diff > 0).mean()), "p_wilcoxon": p_w})
     out = pd.DataFrame(rows)
-    for col in ("p_mannwhitney", "p_ks"):
+    for col in ("p_mannwhitney", "p_ks", "p_wilcoxon"):
         out[col + "_bh"] = multipletests(out[col], alpha=Q, method="fdr_bh")[1]
     return out
 
@@ -283,7 +351,7 @@ def condition_tests(table: pd.DataFrame) -> pd.DataFrame:
     """Wilcoxon signed-rank on the per-article absolute errors of two sources."""
     present = set(table["source"])
     pairs = [("A", "B", "all"), ("A", "C", "all"), ("A", "C", "clickbait"), ("A", "C", "other"), ("A", "D", "all"),
-             ("B", "D", "all"), ("A", "E", "all")]
+             ("B", "D", "all"), ("A", "E", "all"), ("A", "AR", "all"), ("AR", "D", "all")]
     pairs += [("A", c, "all") for c in CONDITIONS if "_" in c]
     pairs = [x for x in pairs if x[0] in present and x[1] in present]
     pairs += [(c, b, "all") for c in CONDITIONS for b in BASELINES]
@@ -414,9 +482,8 @@ def discriminator_sets(run: Path) -> dict[str, pd.DataFrame]:
     c["article_id"] = c["article_id"].astype(str)
     real = c[c["article_id"].isin(chosen)].assign(y=0)
     sides = {}
-    with open(run / "threads.jsonl", encoding="utf-8") as f:
-        for r in map(json.loads, f):
-            sides.setdefault(r["condition"], []).extend((r["article_id"], x["text"]) for x in r["comments"])
+    for r in load_threads(run):
+        sides.setdefault(r["condition"], []).extend((r["article_id"], x["text"]) for x in r["comments"])
     sides = {k: pd.DataFrame(v, columns=["article_id", "text"]) for k, v in sorted(sides.items())}
     sides["retrieval"] = retrieval[["article_id", "baseline_article_id"]].merge(
         c.rename(columns={"article_id": "baseline_article_id"}), on="baseline_article_id")[["article_id", "text"]]
@@ -473,6 +540,34 @@ def gpu_discriminator(path: Path) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- main
 
+def generation_record(run_dir: Path) -> dict:
+    """Per condition: threads, failed threads, retried chunks, ids stripped and rejections by problem (runs made
+    before threads.jsonl kept them have only the run total of run.json)."""
+    from .generate import rejected_by_condition
+    with open(Path(run_dir) / "threads.jsonl", encoding="utf-8") as f:
+        records = [json.loads(line) for line in f]
+    out = {"by_condition": rejected_by_condition(records)}
+    path = Path(run_dir) / "run.json"
+    if path.exists():
+        info = json.loads(path.read_text(encoding="utf-8"))
+        problems = info.get("problems_this_run", {})
+        out["run_total"] = {"model": info.get("model"), "temperature": info.get("temperature"),
+                            "retries": info.get("retries"), "failed": info.get("failed"),
+                            "repeats_rejected": problems.get("repeats an earlier comment"),
+                            "non_vietnamese_rejected": problems.get("non-Vietnamese characters"),
+                            "invalid_json": problems.get("invalid json")}
+    return out
+
+
+def frechet_outputs(run_dir: Path, extra: list[tuple[Path, str]]) -> dict[str, pd.DataFrame]:
+    """Frechet tables: recomputed from the saved E5 vectors when they exist, else those of the run folder."""
+    from . import frechet as fr
+    if fr.available(run_dir, extra):
+        fr.run(run_dir, extra, INCLUDE_FAILED)
+    return {name: pd.read_csv(run_dir / name, encoding=CSV_ENCODING)
+            for name in ("frechet.csv", "frechet_diff.csv") if (run_dir / name).exists()}
+
+
 def run(run_dir: Path, extra: list[tuple[Path, str]] = ()) -> dict:
     table = metric_table(run_dir, extra)[0]
     OUT.mkdir(parents=True, exist_ok=True)
@@ -484,38 +579,46 @@ def run(run_dir: Path, extra: list[tuple[Path, str]] = ()) -> dict:
     if phobert.exists():
         outputs["discriminator.csv"] = pd.concat([outputs["discriminator.csv"], gpu_discriminator(phobert)],
                                                  ignore_index=True)
-    if (run_dir / "frechet.csv").exists():
-        outputs["frechet.csv"] = pd.read_csv(run_dir / "frechet.csv", encoding=CSV_ENCODING)
+    outputs.update(frechet_outputs(run_dir, extra))
     for name, df in outputs.items():
         df.round(4).to_csv(OUT / name, index=False, encoding=CSV_ENCODING)
     means = table.groupby("source")[metric_names(table)].mean().round(4)
     summary = {**run_info(), "run": run_dir.name, "extra": [f"{p}:{s}" for p, s in extra],
+               "include_failed": INCLUDE_FAILED, "baselines": list(BASELINES),
                "articles": int(table["article_id"].nunique()), "sources": sorted(table["source"].unique()),
                "mean_by_source": means.to_dict("index"),
                "discriminator_auc": outputs["discriminator.csv"].round(3).to_dict("records"),
                "spearman_better_than_baseline": outputs["spearman_diff.csv"].query("source_better")[
                    ["metric", "source", "baseline", "difference"]].round(3).to_dict("records")
-               if len(outputs["spearman_diff.csv"]) else []}
+               if len(outputs["spearman_diff.csv"]) else [],
+               "generation": {p.name if not s else f"{p.name}:{s}": generation_record(p)
+                              for p, s in [(run_dir, ""), *extra]}}
     (OUT / "metrics.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     return summary
 
 
 def parse_extra(values: list[str]) -> list[tuple[Path, str]]:
+    """DIR:SUFFIX (sources named CONDITION_SUFFIX) or DIR (sources keep the condition names)."""
     out = []
     for v in values or []:
-        path, _, suffix = v.rpartition(":")
-        if not path or not suffix:
-            raise SystemExit(f"--extra expects DIR:SUFFIX, got {v}")
+        path, sep, suffix = v.rpartition(":")
+        if not sep:
+            path, suffix = v, ""
+        if not path or (sep and not suffix):
+            raise SystemExit(f"--extra expects DIR or DIR:SUFFIX, got {v}")
         out.append((Path(path), suffix))
     return out
 
 
 def main(argv=None) -> int:
+    global INCLUDE_FAILED
     p = argparse.ArgumentParser(description="Evaluate simulated threads against the real ones")
     p.add_argument("--run", default=str(GENERATED / "main"))
-    p.add_argument("--extra", nargs="*", default=[], help="DIR:SUFFIX of further runs, e.g. "
+    p.add_argument("--extra", nargs="*", default=[], help="DIR[:SUFFIX] of further runs, e.g. "
                                                           "data/simulation/generated/scale:14b")
+    p.add_argument("--include-failed", action="store_true", help="keep the threads the generator gave up on")
     a = p.parse_args(argv)
+    INCLUDE_FAILED = a.include_failed
     summary = run(Path(a.run), parse_extra(a.extra))
     print(pd.DataFrame(summary["mean_by_source"]).T.to_string())
     print(pd.DataFrame(summary["discriminator_auc"]).to_string(index=False))

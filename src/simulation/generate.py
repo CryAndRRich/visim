@@ -17,6 +17,8 @@ where it was (threads already in the file are skipped).
                                                                      # try conditions D and E on the pilot articles
     python -m src.simulation.generate run --out data/simulation/generated/rewrite/neutral_r1 --conditions A C \
         --titles data/simulation/rewritten_neutral.csv --seed-offset 1 --max-comments 30   # one replicate
+    python -m src.simulation.generate run --out data/simulation/generated/ar --conditions AR
+                                                                     # A plus the reply sentence of D, no examples
     python -m src.simulation.generate run --out /tmp/x --dry-run     # threads, chunks, prompt sizes; no model
     python -m src.simulation.generate summary --out data/simulation/generated/pilot [--show ID]
                                      # statistics by condition next to the real threads; no model
@@ -27,8 +29,9 @@ commenters (capped by its length), the other comments go to speakers already pre
 the seed. All unfinished E threads advance together, one comment per round.
 
 Output lines: article_id, condition, title (the rewritten headline, or null), n, comments [{id, parent, text}],
-retries, failed (the problems of the last attempt, or null), seed_offset, speakers (condition E: persona id of each
-comment). <out>/run.json holds the settings. `--seed-offset k` (k > 0) changes every sampling seed, for replicates.
+retries, failed (the problems of the last attempt, or null), seed_offset, rejected (problem -> number of comments
+or chunks rejected for it in this thread; runs made before this field have none), speakers (condition E: persona id
+of each comment). <out>/run.json holds the settings. `--seed-offset k` (k > 0) changes every sampling seed, for replicates.
 """
 from __future__ import annotations
 
@@ -78,6 +81,7 @@ class Thread:
     failed: list | None = None
     seed_offset: int = 0
     speakers: list | None = None
+    rejected: Counter = field(default_factory=Counter)
 
     @property
     def key(self) -> tuple:
@@ -90,7 +94,8 @@ class Thread:
     def record(self) -> dict:
         out = {"article_id": self.article["article_id"], "condition": self.condition, "title": self.title,
                "n": self.article["n"], "comments": self.comments, "retries": self.retries,
-               "ids_stripped": self.ids_stripped, "failed": self.failed, "seed_offset": self.seed_offset}
+               "ids_stripped": self.ids_stripped, "failed": self.failed, "seed_offset": self.seed_offset,
+               "rejected": dict(self.rejected)}
         if self.speakers is not None:
             out["speakers"] = self.speakers[:len(self.comments)]
         return out
@@ -171,6 +176,7 @@ def run_rounds(threads: list[Thread], complete: Complete, on_finish: Callable[[T
                 t.comments.append({"id": c["id"], "parent": c["parent"], "text": text})
             for problem in problems:
                 reasons[PROBLEM_AT.sub("", problem).strip()] += 1
+                t.rejected[PROBLEM_AT.sub("", problem).strip()] += 1
             if problems:
                 bad += 1
                 t.retries += 1
@@ -217,6 +223,7 @@ def run_single_rounds(threads: list[Thread], complete: Complete, histories: dict
             c, problems = validate_single(raw, {x["id"] for x in t.comments}, [x["text"] for x in t.comments])
             for problem in problems:
                 reasons[PROBLEM_AT.sub("", problem).strip()] += 1
+                t.rejected[PROBLEM_AT.sub("", problem).strip()] += 1
             if problems:
                 bad += 1
                 t.retries += 1
@@ -363,10 +370,26 @@ def run(args) -> int:
                      "failed": sum(r["failed"] is not None for r in records),
                      "retries": sum(r["retries"] for r in records), "records": len(records),
                      "ids_stripped": sum(r.get("ids_stripped", 0) for r in records),
-                     "problems_this_run": dict(reasons.most_common())})
+                     "problems_this_run": dict(reasons.most_common()),
+                     "rejected_by_condition": rejected_by_condition(records)})
     (out / "run.json").write_text(json.dumps(settings, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps({k: settings[k] for k in ("records", "failed", "retries", "minutes")}), flush=True)
     return 0
+
+
+def rejected_by_condition(records: list[dict]) -> dict:
+    """Per condition: threads, failed threads, chunks with a problem (retries), ids stripped and, for records that
+    have it, the rejections by problem (`rejected`)."""
+    out = {}
+    for r in records:
+        o = out.setdefault(r["condition"], {"threads": 0, "failed": 0, "retries": 0, "ids_stripped": 0,
+                                            "rejected": Counter()})
+        o["threads"] += 1
+        o["failed"] += r.get("failed") is not None
+        o["retries"] += r.get("retries", 0)
+        o["ids_stripped"] += r.get("ids_stripped", 0)
+        o["rejected"].update(r.get("rejected") or {})
+    return {k: {**v, "rejected": dict(v["rejected"].most_common())} for k, v in sorted(out.items())}
 
 
 def max_depth(comments: list[dict]) -> int:
@@ -437,7 +460,7 @@ def main(argv=None) -> int:
     d.add_argument("--model", default=MODEL)
     r = sub.add_parser("run", help="generate threads")
     r.add_argument("--out", required=True)
-    r.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=CONDITIONS)
+    r.add_argument("--conditions", nargs="+", default=["A", "B", "C", "D", "E"], choices=CONDITIONS)
     r.add_argument("--ids", nargs="+", help="only these article ids")
     r.add_argument("--ids-from", nargs="+", help="only the article ids listed in these CSV files (column article_id)")
     r.add_argument("--limit", type=int, help="only the first N articles")

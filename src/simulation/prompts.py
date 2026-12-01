@@ -7,8 +7,10 @@ Conditions (one thread per article and condition, as many comments as the real t
     D   as A, plus N_EXAMPLES real comments from the earlier articles most similar to this one (examples_retrieved.csv)
     E   as A, but comment by comment: each comment is written by one simulated reader who is shown five real
         comments of one frequent commenter of the earlier period (personas.csv) and the thread so far
+    AR  as A, plus the sentence of D that says many real comments are replies (REPLY_NOTE), without examples:
+        separates the effect of that sentence from the effect of D's retrieved examples
 
-A to D: the model answers with JSON {"comments": [{"id": "c1", "parent": null, "text": "..."}, ...]}, where
+A to D and AR: the model answers with JSON {"comments": [{"id": "c1", "parent": null, "text": "..."}, ...]}, where
 `parent` is null for a top-level comment or the id of an earlier comment it replies to. Long threads are
 generated in chunks of at most CHUNK comments; each later chunk gets the comments written so far.
 E: one comment per call, {"parent": null or "c<k>", "text": "..."}; the prompt shows the last MAX_CONTEXT comments.
@@ -31,8 +33,10 @@ from ..classifiers.common import CSV_ENCODING, RESULTS_DIR, ROOT
 from ..processing.snapshot import PROCESSED_DIR
 
 SIM_DIR = ROOT / "data" / "simulation"
-CONDITIONS = ("A", "B", "C", "D", "E")
-CHUNKED = ("A", "B", "C", "D")
+CONDITIONS = ("A", "B", "C", "D", "E", "AR")
+CHUNKED = ("A", "B", "C", "D", "AR")
+REPLY_NOTE = ("Dưới một bài báo thật, nhiều bình luận là câu trả lời cho bình luận của người khác (đồng tình, phản "
+              "bác, hỏi lại).")   # condition AR; D says the same after its examples
 CHUNK = 25
 MAX_CONTEXT = 40
 MAX_BODY_WORDS = 1200
@@ -124,8 +128,10 @@ def user_prompt(art: dict, condition: str, start: int = 1, count: int | None = N
     count = count or min(CHUNK, art["n"] - start + 1)
     head = title or art["title"]
     parts = [f"Tiêu đề: {head}"]
-    if condition in ("A", "B", "D"):
+    if condition in ("A", "B", "D", "AR"):
         parts += [f"Sapo: {art['sapo']}", f"Nội dung: {art['body']}"]
+    if condition == "AR":
+        parts.append(REPLY_NOTE)
     if condition == "B":
         parts.append("Ví dụ bình luận thật của độc giả cùng chuyên mục (chỉ để tham khảo văn phong, không chép lại):\n"
                      + "\n".join(f"- {t}" for t in art["examples"]))

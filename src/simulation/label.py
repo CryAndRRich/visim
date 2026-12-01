@@ -21,8 +21,12 @@ dev overrides of corpus_labels.csv, so real and simulated comments are labelled 
                                          # use the weights saved by src.classifiers.finetune instead of retraining
     python -m src.simulation.label titles --titles data/simulation/rewritten_neutral.csv
                                          # clickbait probability of original vs rewritten headlines
-    python -m src.simulation.label check-sample [--n 200]
-    python -m src.simulation.label check-score
+    python -m src.simulation.label sentiment --weights ... --runs data/simulation/generated/ar --skip-real
+                                         # label new runs only; the real-comment scores stay as they are
+    python -m src.simulation.label check-sample [--n 200] [--runs RUN] [--sheet CSV --key CSV]
+    python -m src.simulation.label check-score [--runs RUN] [--sheet CSV --key CSV]
+    python -m src.simulation.label types-sample --sheet CSV [--key CSV]
+    python -m src.simulation.label types-score --sheet CSV [--key CSV]
 
 Classifier check on simulated text. The two classifiers were trained on real comments; simulated comments are
 politer and more regular, so their labels may be biased. `check-sample` draws N real comments of the simulated
@@ -30,7 +34,17 @@ articles and N simulated comments of the main run (evenly over its conditions), 
 data/simulation/label_check.csv (id, text, empty sentiment and uncivil columns) and keeps the source of each row in
 label_check_key.csv. The sheet is labelled blind (sentiment neg/neu/pos, uncivil 0/1, following the annotation guide).
 `check-score` compares the model labels with these labels separately on real and simulated comments (macro-F1,
-F1, the negative and uncivil shares by each), and writes results/simulation_eval/label_check.json.
+F1, the negative and uncivil shares by each, each with a 95% bootstrap interval over comments, and the model minus
+annotator share), and writes results/simulation_eval/label_check.json. --sheet and --key draw or score another sheet
+(e.g. from another run given by --runs) without touching label_check.csv.
+
+Comment types. `types-sample` draws N real comments of the simulated articles and N simulated comments of the run
+(N / 4 from each of the conditions A to D; failed threads and the comments of the classifier-check sheet left out),
+shuffles them into a blind sheet (id, text, empty type) and keeps the source of each row in a key file. Each comment
+gets one primary type (TYPES): generic_praise, moralizing, article_summary, question, disagreement, sarcasm,
+personal_experience, fabricated_detail, other. `types-score` gives the share of each type by source (real, simulated,
+each condition) with 95% bootstrap intervals over comments, and simulated minus real
+(results/simulation_eval/comment_types.csv, comment_types.json).
 """
 from __future__ import annotations
 
@@ -45,7 +59,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ..classifiers.common import CSV_ENCODING, dev_to_corpus_ids, load_corpus, load_dev, run_info
+from ..classifiers.common import CSV_ENCODING, N_BOOT, SEED, dev_to_corpus_ids, load_corpus, load_dev, run_info
 from ..processing.snapshot import PROCESSED_DIR
 from .prompts import SIM_DIR
 
@@ -58,14 +72,22 @@ EPOCHS, LR, BATCH, MAX_LEN = 4, 2e-5, 16, 256
 INCIVILITY_CONFIG = "tfidf_lr_dev_comment_tf1"
 FINAL_CLICKBAIT = "hand_tfidf_lr"
 MENTION = re.compile(r"@USER_[0-9a-f]+\s*:?", re.IGNORECASE)
+TYPES = ["generic_praise", "moralizing", "article_summary", "question", "disagreement", "sarcasm",
+         "personal_experience", "fabricated_detail", "other"]
+TYPE_CONDITIONS = ["A", "B", "C", "D"]
+TYPES_SHEET = SIM_DIR / "comment_types.csv"
+TYPES_KEY = SIM_DIR / "comment_types_key.csv"
+EVAL_DIR = SIM_DIR.parent.parent / "results" / "simulation_eval"
 
 
-def simulated(run: str) -> pd.DataFrame:
+def simulated(run: str, include_failed: bool = True) -> pd.DataFrame:
+    """Every simulated comment of a run (labels are written for all of them; samples leave failed threads out)."""
     rows = []
     with open(Path(run) / "threads.jsonl", encoding="utf-8") as f:
         for r in map(json.loads, f):
-            rows += [{"article_id": r["article_id"], "condition": r["condition"], "id": c["id"], "text": c["text"]}
-                     for c in r["comments"]]
+            if include_failed or r.get("failed") is None:
+                rows += [{"article_id": r["article_id"], "condition": r["condition"], "id": c["id"], "text": c["text"]}
+                         for c in r["comments"]]
     return pd.DataFrame(rows)
 
 
@@ -79,7 +101,7 @@ def non_dev_agreement(task: str, ids: pd.Series, labels: np.ndarray) -> dict:
     return {"non_dev_comments": len(m), "agreement": round(float((m["new"] == m["label"]).mean()), 4)}
 
 
-def incivility(runs: list[str], weights: str | None = None) -> dict:
+def incivility(runs: list[str], weights: str | None = None, skip_real: bool = False) -> dict:
     """The final incivility model of results/incivility/final.json: its TF-IDF configuration refitted here, or
     (with `weights`, on the GPU server) the transformer saved by src.classifiers.finetune; the decision threshold
     is the one final.json recorded (F1 or prevalence rule)."""
@@ -102,11 +124,12 @@ def incivility(runs: list[str], weights: str | None = None) -> dict:
         scorer = lambda frame: inc.tfidf_scores(fitted, frame.assign(parent_text=""), False)
         info = dict(fitted[2])
     threshold = final.get("details", {}).get("decision_threshold") or info.get("threshold_f1", 0.5)
-    real_score = scorer(corpus)
-    real = corpus[["id"]].assign(label=(real_score >= threshold).astype(int), score=np.round(real_score, 4))
-    real.to_csv(GENERATED / "real_incivility_scores.csv", index=False, encoding=CSV_ENCODING)
-    report = {"config": config, **info, "decision_threshold": threshold,
-              "reproduction": non_dev_agreement("incivility", real["id"], real["label"].to_numpy())}
+    report = {"config": config, **info, "decision_threshold": threshold}
+    if not skip_real:
+        real_score = scorer(corpus)
+        real = corpus[["id"]].assign(label=(real_score >= threshold).astype(int), score=np.round(real_score, 4))
+        real.to_csv(GENERATED / "real_incivility_scores.csv", index=False, encoding=CSV_ENCODING)
+        report["reproduction"] = non_dev_agreement("incivility", real["id"], real["label"].to_numpy())
     for run in runs:
         sim = simulated(run)
         score = scorer(sim)
@@ -116,7 +139,7 @@ def incivility(runs: list[str], weights: str | None = None) -> dict:
     return report
 
 
-def sentiment(runs: list[str], weights: str | None = None) -> dict:
+def sentiment(runs: list[str], weights: str | None = None, skip_real: bool = False) -> dict:
     import torch
     from torch.utils.data import DataLoader
     from transformers import (AutoConfig, AutoModelForSequenceClassification, AutoTokenizer, DataCollatorWithPadding,
@@ -181,7 +204,8 @@ def sentiment(runs: list[str], weights: str | None = None) -> dict:
     seed_dirs = sorted(Path(weights).glob("seed*")) if weights else []
     if weights:                          # the saved final model: the corpus labels and these come from one model
         from ..classifiers.finetune import predict_saved
-        real_p.append(predict_saved(weights, corpus["text"].tolist()))
+        if not skip_real:
+            real_p.append(predict_saved(weights, corpus["text"].tolist()))
         for run, sim in sims.items():
             sim_p[run].append(predict_saved(weights, sim["text"].tolist()))
     for seed in ([] if weights else SEEDS):
@@ -201,12 +225,13 @@ def sentiment(runs: list[str], weights: str | None = None) -> dict:
             out[f"p_{c}"] = p[:, k].round(4)
         return out
 
-    real = table(corpus[["id"]], real_p)
-    real.to_csv(GENERATED / "real_sentiment_scores.csv", index=False, encoding=CSV_ENCODING)
     report = {"model": SENTIMENT_MODEL, "weights": weights, "seeds": [str(x) for x in (seed_dirs or SEEDS)],
               "epochs": EPOCHS, "lr": LR, "batch": BATCH,
-              "max_len": MAX_LEN, "device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu",
-              "reproduction": non_dev_agreement("sentiment", real["id"], real["label"].to_numpy())}
+              "max_len": MAX_LEN, "device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu"}
+    if real_p:
+        real = table(corpus[["id"]], real_p)
+        real.to_csv(GENERATED / "real_sentiment_scores.csv", index=False, encoding=CSV_ENCODING)
+        report["reproduction"] = non_dev_agreement("sentiment", real["id"], real["label"].to_numpy())
     for run, sim in sims.items():
         out = table(sim.drop(columns="text"), sim_p[run])
         out.to_csv(Path(run) / "sentiment_scores.csv", index=False, encoding=CSV_ENCODING)
@@ -247,32 +272,52 @@ CHECK = SIM_DIR / "label_check.csv"
 CHECK_KEY = SIM_DIR / "label_check_key.csv"
 
 
-def check_sample(n: int = 200, run: str = DEFAULT_RUNS[0]) -> pd.DataFrame:
+def refuse_labelled(path: Path, columns: list[str]) -> None:
+    if Path(path).exists():
+        old = pd.read_csv(path, dtype=str, encoding=CSV_ENCODING, keep_default_na=False)
+        if (old[[c for c in columns if c in old]] != "").any().any():
+            raise FileExistsError(f"{path} already has labels; delete it by hand to draw a new sample")
+
+
+def check_sample(n: int = 200, run: str = DEFAULT_RUNS[0], sheet_path: Path = CHECK,
+                 key_path: Path = CHECK_KEY) -> pd.DataFrame:
     """Blind sheet of n real and n simulated comments (see the module docstring)."""
-    if CHECK.exists():
-        old = pd.read_csv(CHECK, dtype=str, encoding=CSV_ENCODING, keep_default_na=False)
-        if (old[["sentiment", "uncivil"]] != "").any().any():
-            raise FileExistsError(f"{CHECK} already has labels; delete it by hand to draw a new sample")
+    refuse_labelled(sheet_path, ["sentiment", "uncivil"])
     chosen = set(pd.read_csv(SIM_DIR / "articles.csv", dtype={"article_id": str}, encoding=CSV_ENCODING)["article_id"])
     c = pd.read_parquet(PROCESSED_DIR / "comments.parquet", columns=["comment_id", "article_id", "text", "within_48h"])
     c = c[c["article_id"].astype(str).isin(chosen) & c["within_48h"]]
     real = c.sample(n, random_state=42).assign(source="real", key=lambda d: d["comment_id"].astype(str))
-    sim = simulated(run)
+    sim = simulated(run)            # failed threads included, as when label_check.csv was drawn
     per = -(-n // sim["condition"].nunique())
     sim = (sim.groupby("condition").sample(per, random_state=42).head(n)
            .assign(source=lambda d: d["condition"], key=lambda d: d["article_id"] + "|" + d["condition"] + "|" + d["id"]))
     rows = pd.concat([real[["source", "key", "text"]], sim[["source", "key", "text"]]]).sample(frac=1, random_state=43)
     rows["id"] = [f"L{i:04d}" for i in range(1, len(rows) + 1)]
-    rows[["id", "source", "key"]].to_csv(CHECK_KEY, index=False, encoding=CSV_ENCODING)
+    Path(key_path).parent.mkdir(parents=True, exist_ok=True)
+    Path(sheet_path).parent.mkdir(parents=True, exist_ok=True)
+    rows[["id", "source", "key"]].to_csv(key_path, index=False, encoding=CSV_ENCODING)
     sheet = rows[["id", "text"]].assign(sentiment="", uncivil="")
-    sheet.to_csv(CHECK, index=False, encoding=CSV_ENCODING)
+    sheet.to_csv(sheet_path, index=False, encoding=CSV_ENCODING)
     return sheet
 
 
-def check_score(run: str = DEFAULT_RUNS[0]) -> dict:
+def boot_interval(values: dict[str, np.ndarray], stat, n: int = N_BOOT, seed: int = SEED) -> list[float]:
+    """95% percentile interval of stat(resampled columns), resampling rows (comments) with replacement."""
+    rng = np.random.default_rng(seed)
+    size = len(next(iter(values.values())))
+    draws = []
+    for _ in range(n):
+        i = rng.integers(0, size, size)
+        draws.append(stat({k: v[i] for k, v in values.items()}))
+    lo, hi = np.nanpercentile(draws, [2.5, 97.5])
+    return [round(float(lo), 3), round(float(hi), 3)]
+
+
+def check_score(run: str = DEFAULT_RUNS[0], sheet_path: Path = CHECK, key_path: Path = CHECK_KEY,
+                out_path: Path | None = None) -> dict:
     from sklearn.metrics import f1_score
-    sheet = pd.read_csv(CHECK, dtype=str, encoding=CSV_ENCODING, keep_default_na=False)
-    key = pd.read_csv(CHECK_KEY, dtype=str, encoding=CSV_ENCODING)
+    sheet = pd.read_csv(sheet_path, dtype=str, encoding=CSV_ENCODING, keep_default_na=False)
+    key = pd.read_csv(key_path, dtype=str, encoding=CSV_ENCODING)
     d = sheet.merge(key, on="id")
     d["sentiment"], d["uncivil"] = d["sentiment"].str.strip(), d["uncivil"].str.strip()
     bad = d[~d["sentiment"].isin(CLASSES) | ~d["uncivil"].isin(["0", "1"])]
@@ -288,50 +333,157 @@ def check_score(run: str = DEFAULT_RUNS[0]) -> dict:
     model_u = {**dict(zip(ru["id"], ru["label"].astype(str))),
                **dict(zip(su["article_id"] + "|" + su["condition"] + "|" + su["id"], su["label"].astype(str)))}
     d["model_sentiment"], d["model_uncivil"] = d["key"].map(model_s), d["key"].map(model_u)
-    out = {**run_info(), "run": Path(run).name, "n": int(len(d)), "by_source": {}}
+    stats = {
+        "sentiment_macro_f1": lambda v: f1_score(v["s"], v["ms"], labels=CLASSES, average="macro", zero_division=0),
+        "sentiment_agreement": lambda v: float(np.mean(v["s"] == v["ms"])),
+        "p_neg_annotator": lambda v: float(np.mean(v["s"] == "neg")),
+        "p_neg_model": lambda v: float(np.mean(v["ms"] == "neg")),
+        "p_neg_model_minus_annotator": lambda v: float(np.mean(v["ms"] == "neg") - np.mean(v["s"] == "neg")),
+        "uncivil_f1": lambda v: f1_score(v["u"], v["mu"], pos_label="1", zero_division=0),
+        "p_uncivil_annotator": lambda v: float(np.mean(v["u"] == "1")),
+        "p_uncivil_model": lambda v: float(np.mean(v["mu"] == "1")),
+    }
+    out = {**run_info(), "run": Path(run).name, "sheet": Path(sheet_path).name, "n": int(len(d)),
+           "interval": "95% percentile bootstrap over comments", "by_source": {}}
     for name, g in [("real", d[d["source"] == "real"]), ("simulated", d[d["source"] != "real"]),
                     *[(c, g) for c, g in d[d["source"] != "real"].groupby("source")]]:
-        out["by_source"][name] = {
-            "n": int(len(g)),
-            "sentiment_macro_f1": round(float(f1_score(g["sentiment"], g["model_sentiment"], labels=CLASSES,
-                                                       average="macro", zero_division=0)), 3),
-            "sentiment_agreement": round(float((g["sentiment"] == g["model_sentiment"]).mean()), 3),
-            "p_neg_annotator": round(float((g["sentiment"] == "neg").mean()), 3),
-            "p_neg_model": round(float((g["model_sentiment"] == "neg").mean()), 3),
-            "uncivil_f1": round(float(f1_score(g["uncivil"], g["model_uncivil"], pos_label="1", zero_division=0)), 3),
-            "p_uncivil_annotator": round(float((g["uncivil"] == "1").mean()), 3),
-            "p_uncivil_model": round(float((g["model_uncivil"] == "1").mean()), 3)}
-    path = SIM_DIR.parent.parent / "results" / "simulation_eval" / "label_check.json"
+        v = {"s": g["sentiment"].to_numpy(), "ms": g["model_sentiment"].to_numpy(), "u": g["uncivil"].to_numpy(),
+             "mu": g["model_uncivil"].to_numpy()}
+        row = {"n": int(len(g))}
+        for k, f in stats.items():
+            row[k] = round(float(f(v)), 3)
+            row[k + "_ci95"] = boot_interval(v, f)
+        out["by_source"][name] = row
+    real, sim = d[d["source"] == "real"], d[d["source"] != "real"]
+    both = {"neg": np.concatenate([real["sentiment"] == "neg", sim["sentiment"] == "neg"]).astype(float),
+            "sim": np.r_[np.zeros(len(real)), np.ones(len(sim))]}
+    gap = lambda v: float(v["neg"][v["sim"] == 1].mean() - v["neg"][v["sim"] == 0].mean())
+    out["p_neg_annotator_simulated_minus_real"] = {"difference": round(gap(both), 3),
+                                                    "ci95": boot_interval(both, gap)}
+    path = Path(out_path) if out_path else EVAL_DIR / "label_check.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
     return out
 
 
+def types_sample(n: int = 200, run: str = DEFAULT_RUNS[0], sheet_path: Path = TYPES_SHEET,
+                 key_path: Path = TYPES_KEY, conditions: list[str] = TYPE_CONDITIONS, seed: int = 44) -> pd.DataFrame:
+    """Blind comment-type sheet: n real and n simulated comments (n / len(conditions) per condition)."""
+    refuse_labelled(sheet_path, ["type"])
+    used = set()
+    if CHECK_KEY.exists():
+        used = set(pd.read_csv(CHECK_KEY, dtype=str, encoding=CSV_ENCODING)["key"])
+    chosen = set(pd.read_csv(SIM_DIR / "articles.csv", dtype={"article_id": str}, encoding=CSV_ENCODING)["article_id"])
+    c = pd.read_parquet(PROCESSED_DIR / "comments.parquet", columns=["comment_id", "article_id", "text", "within_48h"])
+    c = c[c["article_id"].astype(str).isin(chosen) & c["within_48h"]].assign(key=lambda d: d["comment_id"].astype(str))
+    real = c[~c["key"].isin(used)].sample(n, random_state=seed).assign(source="real")
+    sim = simulated(run, include_failed=False)
+    sim = sim[sim["condition"].isin(conditions)].assign(
+        key=lambda d: d["article_id"] + "|" + d["condition"] + "|" + d["id"])
+    sim = sim[~sim["key"].isin(used)]
+    per = n // len(conditions)
+    sim = sim.groupby("condition").sample(per, random_state=seed).assign(source=lambda d: d["condition"])
+    rows = pd.concat([real[["source", "key", "text"]], sim[["source", "key", "text"]]]).sample(frac=1,
+                                                                                                random_state=seed + 1)
+    rows["id"] = [f"T{i:04d}" for i in range(1, len(rows) + 1)]
+    for path in (sheet_path, key_path):
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+    rows[["id", "source", "key"]].to_csv(key_path, index=False, encoding=CSV_ENCODING)
+    sheet = rows[["id", "text"]].assign(type="")
+    sheet.to_csv(sheet_path, index=False, encoding=CSV_ENCODING)
+    return sheet
+
+
+def types_score(sheet_path: Path = TYPES_SHEET, key_path: Path = TYPES_KEY) -> tuple[pd.DataFrame, dict]:
+    """Share of each comment type by source, with bootstrap intervals; simulated minus real."""
+    sheet = pd.read_csv(sheet_path, dtype=str, encoding=CSV_ENCODING, keep_default_na=False)
+    d = sheet.merge(pd.read_csv(key_path, dtype=str, encoding=CSV_ENCODING), on="id")
+    d["type"] = d["type"].str.strip()
+    bad = d[~d["type"].isin(TYPES)]
+    if len(bad):
+        raise ValueError(f"{len(bad)} rows without a valid type, e.g. {list(bad['id'][:5])}")
+    groups = [("real", d[d["source"] == "real"]), ("simulated", d[d["source"] != "real"]),
+              *[(c, g) for c, g in d[d["source"] != "real"].groupby("source")]]
+    rows = []
+    for name, g in groups:
+        for t in TYPES:
+            v = {"x": (g["type"] == t).to_numpy(float)}
+            share = lambda v: float(v["x"].mean())
+            rows.append({"source": name, "type": t, "n": len(g), "count": int(v["x"].sum()),
+                         "share": round(share(v), 3), "ci95": boot_interval(v, share)})
+    real, sim = d[d["source"] == "real"], d[d["source"] != "real"]
+    for t in TYPES:
+        v = {"x": np.r_[(real["type"] == t).to_numpy(float), (sim["type"] == t).to_numpy(float)],
+             "sim": np.r_[np.zeros(len(real)), np.ones(len(sim))]}
+        gap = lambda v: float(v["x"][v["sim"] == 1].mean() - v["x"][v["sim"] == 0].mean())
+        ci = boot_interval(v, gap)
+        rows.append({"source": "simulated_minus_real", "type": t, "n": len(d), "count": np.nan,
+                     "share": round(gap(v), 3), "ci95": ci})
+    table = pd.DataFrame(rows)
+    EVAL_DIR.mkdir(parents=True, exist_ok=True)
+    table.to_csv(EVAL_DIR / "comment_types.csv", index=False, encoding=CSV_ENCODING)
+    wide = table.pivot(index="type", columns="source", values="share").reindex(TYPES)
+    summary = {**run_info(), "sheet": Path(sheet_path).name, "n": int(len(d)), "types": TYPES,
+               "interval": "95% percentile bootstrap over comments", "share_by_source": wide.to_dict(),
+               "differs_from_real": table[(table["source"] == "simulated_minus_real")
+                                          & table["ci95"].map(lambda c: c[0] > 0 or c[1] < 0)][
+                   ["type", "share", "ci95"]].to_dict("records")}
+    (EVAL_DIR / "comment_types.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False, default=float),
+                                                 encoding="utf-8")
+    return table, summary
+
+
+def write_report(task: str, report: dict) -> None:
+    """Merge into data/simulation/generated/<task>_labels.json: a run labelled later keeps the earlier entries."""
+    path = GENERATED / f"{task}_labels.json"
+    old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    old.update(report)
+    path.write_text(json.dumps(old, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Label simulated comments with the final classifiers")
-    p.add_argument("task", choices=["incivility", "sentiment", "titles", "check-sample", "check-score"])
+    p.add_argument("task", choices=["incivility", "sentiment", "titles", "check-sample", "check-score",
+                                    "types-sample", "types-score"])
     p.add_argument("--titles", default=str(SIM_DIR / "rewritten_neutral.csv"), help="for `titles`")
     p.add_argument("--runs", nargs="+", default=DEFAULT_RUNS, help="run folders holding threads.jsonl")
     p.add_argument("--weights", help="folder with seed*/ models from src.classifiers.finetune (GPU server)")
-    p.add_argument("--n", type=int, default=200, help="for `check-sample`: comments per side")
+    p.add_argument("--skip-real", action="store_true", help="label the runs only; keep the real-comment scores")
+    p.add_argument("--n", type=int, default=200, help="for the samples: comments per side")
+    p.add_argument("--sheet", help="sheet CSV (check: data/simulation/label_check.csv, types: "
+                                   "data/simulation/comment_types.csv)")
+    p.add_argument("--key", help="key CSV (check: data/simulation/label_check_key.csv, types: "
+                                 "data/simulation/comment_types_key.csv)")
     a = p.parse_args(argv)
     if a.task == "titles":
         print(json.dumps(titles(Path(a.titles)), indent=2, ensure_ascii=False))
         return 0
-    if a.task == "check-sample":
+    if a.task in ("check-sample", "types-sample"):
         try:
-            sheet = check_sample(a.n, a.runs[0])
+            if a.task == "check-sample":
+                sheet_path, key_path = Path(a.sheet or CHECK), Path(a.key or CHECK_KEY)
+                sheet = check_sample(a.n, a.runs[0], sheet_path, key_path)
+            else:
+                sheet_path, key_path = Path(a.sheet or TYPES_SHEET), Path(a.key or TYPES_KEY)
+                sheet = types_sample(a.n, a.runs[0], sheet_path, key_path)
         except FileExistsError as exc:
             print(exc, file=sys.stderr)
             return 1
-        print(f"wrote {CHECK} ({len(sheet)} rows); label it blind")
+        print(f"wrote {sheet_path} ({len(sheet)} rows; key {key_path}); label it blind")
         return 0
     if a.task == "check-score":
-        print(json.dumps(check_score(a.runs[0]), indent=2, ensure_ascii=False))
+        sheet_path = Path(a.sheet or CHECK)
+        out = None if sheet_path == CHECK else EVAL_DIR / f"label_check_{sheet_path.stem}.json"
+        print(json.dumps(check_score(a.runs[0], sheet_path, Path(a.key or CHECK_KEY), out), indent=2,
+                         ensure_ascii=False))
         return 0
-    report = {**run_info(), **(incivility(a.runs, a.weights) if a.task == "incivility"
-                                else sentiment(a.runs, a.weights))}
-    (GENERATED / f"{a.task}_labels.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    if a.task == "types-score":
+        _, summary = types_score(Path(a.sheet or TYPES_SHEET), Path(a.key or TYPES_KEY))
+        print(json.dumps(summary, indent=2, ensure_ascii=False, default=float))
+        return 0
+    report = {**run_info(), **(incivility(a.runs, a.weights, a.skip_real) if a.task == "incivility"
+                                else sentiment(a.runs, a.weights, a.skip_real))}
+    write_report(a.task, report)
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0
 

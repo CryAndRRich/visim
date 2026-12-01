@@ -1,0 +1,89 @@
+{
+  "data": "data/tasks",
+  "seed": 42,
+  "created_at": "2026-12-01T04:22:27+00:00",
+  "git_commit": "d76e2de",
+  "model": "5CD-AI/Vietnamese-Sentiment-visobert",
+  "weights": "results/models/sentiment/visobert_ft",
+  "seeds": [
+    "results/models/sentiment/visobert_ft/seed42",
+    "results/models/sentiment/visobert_ft/seed43",
+    "results/models/sentiment/visobert_ft/seed44"
+  ],
+  "epochs": 4,
+  "lr": 2e-05,
+  "batch": 16,
+  "max_len": 256,
+  "device": "NVIDIA RTX PRO 5000 Blackwell",
+  "reproduction": {
+    "non_dev_comments": 67835,
+    "agreement": 1.0
+  },
+  "main": {
+    "comments": 34668,
+    "pos": 0.4465,
+    "neu": 0.2936,
+    "neg": 0.26
+  },
+  "clickbait_r0": {
+    "comments": 4562,
+    "pos": 0.4369,
+    "neu": 0.3023,
+    "neg": 0.2609
+  },
+  "clickbait_r1": {
+    "comments": 4562,
+    "pos": 0.448,
+    "neu": 0.2878,
+    "neg": 0.2641
+  },
+  "clickbait_r2": {
+    "comments": 4562,
+    "pos": 0.4402,
+    "neu": 0.304,
+    "neg": 0.2558
+  },
+  "neutral_r0": {
+    "comments": 5840,
+    "pos": 0.418,
+    "neu": 0.3426,
+    "neg": 0.2394
+  },
+  "neutral_r1": {
+    "comments": 5840,
+    "pos": 0.4214,
+    "neu": 0.3274,
+    "neg": 0.2512
+  },
+  "neutral_r2": {
+    "comments": 5840,
+    "pos": 0.4235,
+    "neu": 0.3264,
+    "neg": 0.2502
+  },
+  "original_r0": {
+    "comments": 10402,
+    "pos": 0.4367,
+    "neu": 0.318,
+    "neg": 0.2452
+  },
+  "original_r1": {
+    "comments": 10402,
+    "pos": 0.4238,
+    "neu": 0.3203,
+    "neg": 0.2559
+  },
+  "original_r2": {
+    "comments": 10402,
+    "pos": 0.4283,
+    "neu": 0.3246,
+    "neg": 0.2471
+  },
+  "temp10": {
+    "comments": 8682,
+    "pos": 0.3973,
+    "neu": 0.3409,
+    "neg": 0.2618
+  },
+  "minutes": 8.3
+}

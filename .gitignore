@@ -19,3 +19,8 @@ __pycache__/
 
 # Pilot runs of the reader simulation (prompt check only, not evaluated)
 data/simulation/generated/pilot_de/
+
+# Large embedding caches (recomputed on the GPU server)
+data/simulation/generated/**/e5_vectors.npz
+data/simulation/generated/real_e5_vectors.npz
+data/processed/early_comment_vectors.npz

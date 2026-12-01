@@ -7,7 +7,8 @@ fixed in advance in two families, each with its own Benjamini-Hochberg correctio
     primary     size, p_neg, reply_ratio, title_minus_body
     secondary   max_depth, structural_virality, p_uncivil, polarization, neg_reply_share, title_complaint
 (title_complaint is secondary because a read check of the comments its keyword rule flags found almost none
-that complain about the headline: see thread_sentiment --complaint-summary)
+that complain about the headline: see thread_sentiment --complaint-summary; for the same reason it is never
+declared "equivalent": its equivalence column is left empty and `measurable` is False)
 (metrics that are missing, e.g. relevance before src.features.embeddings has run, are left out).
 For each metric: Mann-Whitney U (two-sided) and Cliff's delta (P(clickbait > other) - P(clickbait < other)),
 a 90% bootstrap interval of delta and an equivalence decision (TOST at the 5% level: the 90% interval lies
@@ -18,10 +19,18 @@ with at least one comment.
 
 Further analyses:
     matched       each clickbait article paired with the most similar other article (cosine of E5 article
-                  vectors, same category, published within MATCH_DAYS days, without replacement); paired
-                  Wilcoxon signed-rank on each metric (needs data/processed/article_embeddings.npz)
+                  vectors, same category, published within MATCH_DAYS days, without replacement), threads with no
+                  comment included (they count for size; other metrics use the pairs where both threads have
+                  comments); paired Wilcoxon signed-rank on each metric, the paired sign effect
+                  P(clickbait > match) - P(clickbait < match) and Cliff's delta between the matched groups, each
+                  with a 90% bootstrap interval over pairs and the same equivalence rule; repeated on the pairs
+                  with cosine >= CALIPER (matched_tests.csv, scope column); covariate balance before and after
+                  matching (matched_balance.csv: means and standardized mean differences)
+                  (needs data/processed/article_embeddings.npz)
     regression    OLS of each metric (log1p for size) on clickbait + category + publication hour + weekday +
-                  log article length, HC3 standard errors
+                  log article length (+ collection period when there are several), HC3 standard errors
+    hard labels   the unpaired, matched and regression analyses on the hard-label versions of the sentiment
+                  metrics (*_hard: shares of comments labelled negative / uncivil), hard_*.csv
     threshold     clickbait = score >= 0.3 / 0.5 / 0.7, and Spearman between the score and each metric
     dev labels    only the articles of the clickbait dev set, with their dev labels; test labels likewise
     tree version  structural metrics on the two-level tree instead of the reconstructed tree
@@ -56,6 +65,9 @@ Q = 0.05
 EQUIVALENCE = 0.147   # |Cliff's delta| below this is "negligible" (Romano et al., 2006)
 POWER = 0.8
 MATCH_DAYS = 7
+CALIPER = 0.9          # sensitivity: only pairs at least this similar
+NOT_MEASURABLE = {"title_complaint"}   # the keyword rule does not find headline complaints (read check)
+HARD = ["p_neg_hard", "p_uncivil_hard", "polarization_hard", "neg_reply_share_hard"]
 METRICS = list(ALL_METRICS)   # narrowed to the metrics present in the data by article_table()
 
 
@@ -84,13 +96,21 @@ def article_table() -> pd.DataFrame:
         df[k] = df[col]
     METRICS[:] = [m for m in ALL_METRICS if m in df and df[m].notna().any()]
     empty = df["size"] == 0
-    undefined = [m for m in METRICS if m != "size"] + [c for c in STRUCTURE.values() if c != "size"]
+    undefined = ([m for m in METRICS if m != "size"] + [c for c in STRUCTURE.values() if c != "size"]
+                 + [m for m in HARD if m in df])
     df.loc[empty, sorted(set(undefined) | set(STRUCTURE_2L.values()))] = np.nan
     return df
 
 
 def family(metric: str) -> str:
-    return "primary" if metric in PRIMARY else "secondary"
+    return "primary" if metric.replace("_hard", "") in PRIMARY else "secondary"
+
+
+def equivalence_fields(name: str, lo: float, hi: float) -> dict:
+    """TOST decision from a 90% interval; left empty for metrics that do not measure what they name."""
+    if name in NOT_MEASURABLE:
+        return {"equivalent": np.nan, "measurable": False}
+    return {"equivalent": bool(-EQUIVALENCE < lo and hi < EQUIVALENCE), "measurable": True}
 
 
 def delta_interval(x: np.ndarray, y: np.ndarray, level: float = 0.90, n: int = N_BOOT) -> tuple[float, float]:
@@ -141,8 +161,7 @@ def compare(df: pd.DataFrame, group: pd.Series, metrics: dict, scope: str, equiv
             row["cliffs_delta"] = cliffs_delta(x, y)
             if equivalence:
                 lo, hi = delta_interval(x, y)
-                row.update({"delta_ci90_low": lo, "delta_ci90_high": hi,
-                            "equivalent": bool(-EQUIVALENCE < lo and hi < EQUIVALENCE),
+                row.update({"delta_ci90_low": lo, "delta_ci90_high": hi, **equivalence_fields(name, lo, hi),
                             "detectable_delta_80": detectable_delta(len(x), len(y))})
         rows.append(row)
     out = pd.DataFrame(rows)
@@ -151,8 +170,8 @@ def compare(df: pd.DataFrame, group: pd.Series, metrics: dict, scope: str, equiv
     return bh_by_family(out)
 
 
-def main_tests(df: pd.DataFrame) -> pd.DataFrame:
-    metrics = {m: m for m in METRICS}
+def main_tests(df: pd.DataFrame, metrics: list | None = None) -> pd.DataFrame:
+    metrics = {m: m for m in (metrics or METRICS)}
     parts = [compare(df, df["clickbait"], metrics, "all", equivalence=True)]
     for cat, g in df.groupby("category"):
         parts.append(compare(g, g["clickbait"], metrics, f"category={cat}", equivalence=True))
@@ -168,16 +187,17 @@ def main_tests(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def matched_pairs(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+def match(df: pd.DataFrame) -> pd.DataFrame:
     """Clickbait articles paired with the most similar other article of the same category published within
-    MATCH_DAYS days (cosine of the E5 article vectors, greedy by similarity, without replacement); Wilcoxon
-    signed-rank of clickbait minus match for each metric, BH within each family."""
+    MATCH_DAYS days (cosine of the E5 article vectors, greedy by similarity, without replacement). Threads with no
+    comment take part. Greedy matching handles the candidates in decreasing similarity, so the pairs with
+    cosine >= c are exactly those a matching with caliper c would form."""
     from ..features.embeddings import ARTICLE_VECTORS, load_article_vectors
     if not ARTICLE_VECTORS.exists():
-        return pd.DataFrame(), pd.DataFrame()
+        return pd.DataFrame()
     ids, body, _ = load_article_vectors()
     pos = {a: i for i, a in enumerate(ids)}
-    d = df[(df["size"] > 0) & df["article_id"].isin(pos)].copy()
+    d = df[df["article_id"].isin(pos)].copy()
     d["published"] = pd.to_datetime(d["published_at"], utc=True)
     treated, control = d[d["clickbait"] == 1], d[d["clickbait"] == 0]
     cand = []
@@ -193,34 +213,109 @@ def matched_pairs(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
             pairs.append({"article_id": t, "match_id": c, "cosine": sim})
             used_t.add(t)
             used_c.add(c)
-    pairs = pd.DataFrame(pairs)
-    if pairs.empty:
-        return pairs, pd.DataFrame()
-    by = d.set_index("article_id")
+    return pd.DataFrame(pairs, columns=["article_id", "match_id", "cosine"])
+
+
+def sign_effect(a: np.ndarray, b: np.ndarray) -> float:
+    """P(a > b) - P(a < b) over the pairs (Cliff's delta restricted to the matched pairs)."""
+    return float(np.sign(a - b).mean())
+
+
+def paired_effects(df: pd.DataFrame, pairs: pd.DataFrame, metrics: list, scope: str) -> pd.DataFrame:
+    """For each metric, on the pairs where both values exist: Wilcoxon signed-rank on clickbait minus match,
+    the sign effect and Cliff's delta between the matched groups, each with a 90% bootstrap interval over pairs
+    (TOST against +-EQUIVALENCE on the sign effect). BH within each family."""
+    by = df.set_index("article_id")
     rows = []
-    for m in METRICS:
-        a, b = by.loc[pairs["article_id"], m].to_numpy(float), by.loc[pairs["match_id"], m].to_numpy(float)
+    for m in metrics:
+        a = by.loc[pairs["article_id"], m].to_numpy(float)
+        b = by.loc[pairs["match_id"], m].to_numpy(float)
         ok = ~(np.isnan(a) | np.isnan(b))
-        diff = a[ok] - b[ok]
-        p = float(wilcoxon(a[ok], b[ok]).pvalue) if (diff != 0).any() else 1.0
-        rows.append({"metric": m, "family": family(m), "pairs": int(ok.sum()), "mean_clickbait": a[ok].mean(),
-                     "mean_match": b[ok].mean(), "mean_difference": diff.mean(), "median_difference": np.median(diff),
-                     "clickbait_higher_share": float((diff > 0).mean()), "p": p})
-    return pairs, bh_by_family(pd.DataFrame(rows))
+        a, b = a[ok], b[ok]
+        diff = a - b
+        row = {"scope": scope, "metric": m, "family": family(m), "pairs": int(ok.sum())}
+        if len(a) < 2:
+            rows.append(row)
+            continue
+        rng = np.random.default_rng(SEED)
+        boot = np.array([(sign_effect(a[i], b[i]), cliffs_delta(a[i], b[i]))
+                         for i in (rng.integers(0, len(a), len(a)) for _ in range(N_BOOT))])
+        lo, hi = np.percentile(boot, [5, 95], axis=0)
+        row.update({"mean_clickbait": a.mean(), "mean_match": b.mean(), "mean_difference": diff.mean(),
+                    "median_difference": np.median(diff), "clickbait_higher_share": float((diff > 0).mean()),
+                    "tied_share": float((diff == 0).mean()),
+                    "sign_effect": sign_effect(a, b), "sign_ci90_low": lo[0], "sign_ci90_high": hi[0],
+                    "cliffs_delta": cliffs_delta(a, b), "delta_ci90_low": lo[1], "delta_ci90_high": hi[1],
+                    **equivalence_fields(m, lo[0], hi[0]),
+                    "p": float(wilcoxon(a, b).pvalue) if (diff != 0).any() else 1.0})
+        rows.append(row)
+    out = pd.DataFrame(rows)
+    if "p" not in out:
+        out["p"] = np.nan
+    return bh_by_family(out, by=["scope"])
 
 
-def regression(df: pd.DataFrame) -> pd.DataFrame:
+def matched_tests(df: pd.DataFrame, pairs: pd.DataFrame, metrics: list) -> pd.DataFrame:
+    """paired_effects on all pairs and on the pairs with cosine >= CALIPER."""
+    return pd.concat([paired_effects(df, pairs, metrics, "all pairs"),
+                      paired_effects(df, pairs[pairs["cosine"] >= CALIPER], metrics, f"cosine>={CALIPER}")],
+                     ignore_index=True)
+
+
+def smd(x: np.ndarray, y: np.ndarray) -> float:
+    """Standardized mean difference (pooled standard deviation of the two groups)."""
+    s = np.sqrt((np.var(x, ddof=1) + np.var(y, ddof=1)) / 2) if len(x) > 1 and len(y) > 1 else np.nan
+    return float((np.mean(x) - np.mean(y)) / s) if s and s > 0 else 0.0
+
+
+def balance(df: pd.DataFrame, pairs: pd.DataFrame) -> pd.DataFrame:
+    """Covariate means of the clickbait articles, all other articles and the matched other articles, with the
+    standardized mean difference before (clickbait vs all others) and after matching (matched clickbait vs their
+    matches), for all pairs and the pairs with cosine >= CALIPER; plus the pair similarity and time gap."""
+    d = df.assign(log_words=np.log1p(df["word_count"].fillna(0)), weekend=(df["weekday"] >= 5).astype(int))
+    for cat in sorted(d["category"].dropna().unique()):
+        d[f"category={cat}"] = (d["category"] == cat).astype(int)
+    for wd in range(7):
+        d[f"weekday={wd}"] = (d["weekday"] == wd).astype(int)
+    if d["period"].nunique() > 1:
+        for per in sorted(d["period"].unique()):
+            d[f"period={per}"] = (d["period"] == per).astype(int)
+    covs = (["hour", "weekday", "weekend", "log_words"] + [c for c in d if c.startswith("category=")]
+            + [c for c in d if c.startswith("weekday=")] + [c for c in d if c.startswith("period=")])
+    by = d.set_index("article_id")
+    treated, others = d[d["clickbait"] == 1], d[d["clickbait"] == 0]
+    rows = []
+    for scope, pr in (("all pairs", pairs), (f"cosine>={CALIPER}", pairs[pairs["cosine"] >= CALIPER])):
+        t, m = by.loc[pr["article_id"]], by.loc[pr["match_id"]]
+        for cov in covs:
+            rows.append({"scope": scope, "covariate": cov, "pairs": len(pr),
+                         "mean_clickbait_all": treated[cov].mean(), "mean_other_all": others[cov].mean(),
+                         "smd_before": smd(treated[cov].to_numpy(float), others[cov].to_numpy(float)),
+                         "mean_clickbait_matched": t[cov].mean(), "mean_match": m[cov].mean(),
+                         "smd_after": smd(t[cov].to_numpy(float), m[cov].to_numpy(float))})
+        gap = ((pd.to_datetime(t["published_at"], utc=True).reset_index(drop=True)
+                - pd.to_datetime(m["published_at"], utc=True).reset_index(drop=True)).dt.total_seconds()
+               .to_numpy() / 86400)
+        for name, v in (("cosine", pr["cosine"].to_numpy()), ("abs_days_apart", np.abs(gap))):
+            rows.append({"scope": scope, "covariate": name, "pairs": len(pr), "mean_match": float(np.mean(v)),
+                         "median": float(np.median(v)), "min": float(np.min(v)), "max": float(np.max(v))})
+    return pd.DataFrame(rows)
+
+
+def regression(df: pd.DataFrame, metrics: list | None = None) -> pd.DataFrame:
     rows = []
     d = df.assign(log_words=np.log1p(df["word_count"].fillna(0)))
-    for m in METRICS:
+    formula = "y ~ clickbait + C(category) + C(hour) + C(weekday) + log_words"
+    if d["period"].nunique() > 1:
+        formula += " + C(period)"
+    for m in metrics or METRICS:
         y = np.log1p(d[m]) if m == "size" else d[m]
         dd = d.assign(y=y).dropna(subset=["y"])
-        fit = smf.ols("y ~ clickbait + C(category) + C(hour) + C(weekday) + log_words",
-                      data=dd).fit(cov_type="HC3")
+        fit = smf.ols(formula, data=dd).fit(cov_type="HC3")
         lo, hi = fit.conf_int().loc["clickbait"]
         rows.append({"metric": m, "outcome": "log1p(size)" if m == "size" else m, "n": int(fit.nobs),
                      "coef_clickbait": fit.params["clickbait"], "ci95_low": lo, "ci95_high": hi,
-                     "p": fit.pvalues["clickbait"], "family": family(m)})
+                     "p": fit.pvalues["clickbait"], "family": family(m), "controls": formula.split("~ ")[1]})
     return bh_by_family(pd.DataFrame(rows))
 
 
@@ -266,9 +361,17 @@ def run() -> dict:
     tables["threshold_tests.csv"], tables["spearman.csv"] = thresholds(df)
     tables["dev_label_tests.csv"] = dev_labels(df)
     tables["tree_version.csv"] = tree_version(df)
-    pairs, matched = matched_pairs(df)
-    if len(matched):
-        tables["matched_pairs.csv"], tables["matched_tests.csv"] = pairs, matched
+    hard = [m for m in HARD if m in df and df[m].notna().any()]
+    if hard:
+        tables["hard_tests.csv"] = main_tests(df, hard)
+        tables["hard_regression.csv"] = regression(df, hard)
+    pairs = match(df)
+    if len(pairs):
+        tables["matched_pairs.csv"] = pairs
+        tables["matched_tests.csv"] = matched_tests(df, pairs, METRICS)
+        tables["matched_balance.csv"] = balance(df, pairs)
+        if hard:
+            tables["hard_matched_tests.csv"] = matched_tests(df, pairs, hard)
     OUT.mkdir(parents=True, exist_ok=True)
     for name, t in tables.items():
         t.round(4).to_csv(OUT / name, index=False, encoding=CSV_ENCODING)
@@ -282,8 +385,13 @@ def run() -> dict:
         "overall": overall[["metric", "family", "median_clickbait", "median_other", "cliffs_delta", "delta_ci90_low",
                             "delta_ci90_high", "equivalent", "detectable_delta_80", "p", "p_bh",
                             "significant"]].round(4).to_dict("records"),
-        "matched": (tables["matched_tests.csv"][["metric", "pairs", "mean_difference", "p", "p_bh"]].round(4)
-                    .to_dict("records") if "matched_tests.csv" in tables else "no article embeddings"),
+        "matched": (tables["matched_tests.csv"][["scope", "metric", "pairs", "mean_difference", "sign_effect",
+                                                 "sign_ci90_low", "sign_ci90_high", "equivalent", "p", "p_bh"]]
+                    .round(4).to_dict("records") if "matched_tests.csv" in tables else "no article embeddings"),
+        "matched_pairs": int(len(pairs)),
+        "matched_pairs_caliper": int((pairs["cosine"] >= CALIPER).sum()) if len(pairs) else 0,
+        "max_abs_smd_after": (float(tables["matched_balance.csv"]["smd_after"].abs().max())
+                              if "matched_balance.csv" in tables else None),
         "regression": tables["regression.csv"][["metric", "coef_clickbait", "ci95_low", "ci95_high", "p_bh"]]
                       .round(4).to_dict("records"),
     }

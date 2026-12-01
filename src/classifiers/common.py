@@ -124,6 +124,20 @@ def f1_threshold(y, score) -> float:
     return float(min(best, key=lambda t: (abs(t - 0.5), t)))
 
 
+def cross_fold_threshold(y, score, folds) -> tuple[np.ndarray, list]:
+    """Predictions from out-of-fold scores where the threshold applied to each fold is the F1-optimal threshold
+    of the other folds' scores, so no item is classified with a threshold chosen on its own label.
+    `folds` is a list of (train_index, val_index) pairs covering every item once as val."""
+    y, score = np.asarray(y).astype(int), np.asarray(score, float)
+    pred, thresholds = np.zeros(len(y), dtype=int), []
+    for _, val in folds:
+        rest = np.setdiff1d(np.arange(len(y)), val)
+        t = f1_threshold(y[rest], score[rest])
+        pred[val] = (score[val] >= t).astype(int)
+        thresholds.append(round(t, 4))
+    return pred, thresholds
+
+
 def paired_bootstrap(y, pred_a, pred_b, metric, n: int = N_BOOT, seed: int = SEED) -> dict:
     """Difference metric(a) - metric(b) on the same items, with a 95% percentile interval.
     `metric(y, pred)` may take scores instead of predictions (e.g. average_precision_score)."""

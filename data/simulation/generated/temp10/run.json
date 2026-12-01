@@ -1,0 +1,33 @@
+{
+  "data": "data/tasks",
+  "seed": 42,
+  "created_at": "2026-12-01T04:12:11+00:00",
+  "git_commit": "d76e2de",
+  "vllm": "0.33.0",
+  "model": "Qwen/Qwen2.5-7B-Instruct",
+  "temperature": 1.0,
+  "top_p": 0.95,
+  "articles": "articles",
+  "seed_offset": 0,
+  "max_comments": null,
+  "max_tokens": 6144,
+  "repetition_penalty": 1.0,
+  "chunk": 25,
+  "retries": 65,
+  "schema": true,
+  "conditions": [
+    "A"
+  ],
+  "titles": null,
+  "threads": 200,
+  "finished_at": "2026-12-01 11:22:12",
+  "minutes": 11.3,
+  "failed": 0,
+  "records": 200,
+  "ids_stripped": 51,
+  "problems_this_run": {
+    "non-Vietnamese characters": 228,
+    "repeats an earlier comment": 213,
+    "invalid json": 12
+  }
+}

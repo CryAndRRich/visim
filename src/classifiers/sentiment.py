@@ -44,7 +44,7 @@ from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.pipeline import Pipeline
 
-from .common import (CSV_ENCODING, N_BOOT, RESULTS_DIR, SEED, dev_to_corpus_ids, load_corpus, load_dev,
+from .common import (CSV_ENCODING, N_BOOT, RESULTS_DIR, ROOT, SEED, dev_to_corpus_ids, load_corpus, load_dev,
                      paired_bootstrap, round_scores, run_info, task_dir, write_results)
 
 TASK = "sentiment"
@@ -410,7 +410,8 @@ def final(scores_file: Path) -> dict:
     """data/tasks/sentiment/corpus_labels.csv: id, label, score, p_neg, p_neu, p_pos. label is the model's argmax,
     except for dev items, which keep their dev label; score is the model's probability of that label; p_* are the
     model's class probabilities (also for dev items). Also reports how
-    often the labels agree with the argmax of every other corpus_scores_*.csv found in results/sentiment/."""
+    often the labels agree with the argmax of every other corpus_scores_*.csv found in results/sentiment/;
+    the summary is written to results/sentiment/final.json."""
     corpus = load_corpus(TASK)
     p = proba_of(read_scores(scores_file, corpus["id"]))
     k = pd.Series(p.argmax(1), index=corpus["id"])
@@ -429,11 +430,15 @@ def final(scores_file: Path) -> dict:
         if f.resolve() != scores_file.resolve():
             other = np.array(CLASSES)[proba_of(read_scores(f, corpus["id"])).argmax(1)]
             agreement[f.stem[len("corpus_scores_"):]] = round(float((other == labels).mean()), 3)
-    return {"file": str(path), "scores_file": str(scores_file), "n": int(len(out)),
-            "dev_items": int(len(load_dev(TASK))), "corpus_rows_with_dev_label": int(len(dev)),
-            "dev_label_differs_from_model": n_overridden,
-            "label_share": out["label"].value_counts(normalize=True).round(3).to_dict(),
-            "label_agreement_with": agreement}
+    shown = str(path.relative_to(ROOT)) if ROOT in path.parents else str(path)
+    summary = {**run_info(), "task": TASK, "file": shown, "scores_file": str(scores_file), "n": int(len(out)),
+               "dev_items": int(len(load_dev(TASK))), "corpus_rows_with_dev_label": int(len(dev)),
+               "dev_label_differs_from_model": n_overridden,
+               "label_share": out["label"].value_counts(normalize=True).round(3).to_dict(),
+               "label_agreement_with": agreement}
+    RESULT_DIR.mkdir(parents=True, exist_ok=True)
+    (RESULT_DIR / "final.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    return summary
 
 
 # --------------------------------------------------------------------------- CLI

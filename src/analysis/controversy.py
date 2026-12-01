@@ -25,20 +25,24 @@ Features (first k comments by time):
     structure   reply share, max depth, structural virality (reconstructed or two-level tree), distinct
                 users, log hours from publication to the k-th comment, log mean gap between comments
     graph       share of frequent users, share of central users, mean PageRank and authority of the early
-                commenters, from the user graphs rebuilt on the training articles only
+                commenters, from the user graphs rebuilt on the first k comments of the training articles only
+                (the comments after the k-th, from which the labels are computed, never enter the graphs)
     history     the early commenters' own past: share with earlier comments, mean log number of earlier comments,
-                and their earlier p_neg, p_uncivil and reply share, from comments on training articles published
-                before the article (never the article itself)
+                and their earlier p_neg, p_uncivil and reply share, from their comments on training articles
+                written strictly before the article's k-th comment (by comment time; never the article itself)
     sentiment   p_neg, p_uncivil, polarization of the early comments (labels from corpus_labels.csv)
     text        TF-IDF of the early comments joined (ladder only, not a feature group)
     embedding   PCA (fit on train) of the mean E5 vector of the early comments (ladder only; needs
                 data/processed/article_embeddings.npz)
 
 Models: majority; single features as scores (hours to the k-th comment, early p_neg, early reply share;
-sign chosen on train); logistic regression; random forest; HistGradientBoosting (3 seeds for the
-stochastic ones, probabilities averaged, mean +- std over seeds reported); TF-IDF + LR; TF-IDF + features;
-LR + embedding. Metrics on test: ROC-AUC, PR-AUC, F1 of the positive class with 95% bootstrap intervals;
-paired bootstrap of the AUC difference against the main baseline (hours to the k-th comment).
+sign chosen on train, and `auc_fixed_sign` with the sign fixed in advance, FIXED_SIGNS); logistic regression;
+random forest; HistGradientBoosting (3 seeds for the stochastic ones, probabilities averaged, mean +- std over
+seeds reported); TF-IDF + LR; TF-IDF + features; LR + embedding. Metrics on test: ROC-AUC, PR-AUC, F1 of the
+positive class with 95% bootstrap intervals; paired bootstrap of the AUC difference against the main baseline
+(hours to the k-th comment, paired_auc.csv) and paired_tests.csv: every model against every single-feature
+baseline (the strongest on test flagged), all features against each feature group alone and against all minus
+each group (same model), with bootstrap p-values and Benjamini-Hochberg correction within each family.
 
 Ablations (LR, RF, HGB on the held-out split; LR also with rolling CV): feature groups (each alone, all, all
 minus each), tree version, k = 5/10/20 on the same articles (at least 20 comments + LATER_MIN), label definition
@@ -48,6 +52,8 @@ Usage (from the project root):
     python -m src.analysis.controversy                       # main setting -> results/controversy/
     python -m src.analysis.controversy --skip-ablations      # ladders and rolling CV only
     python -m src.analysis.controversy --label-full          # -> results/controversy/full_label/
+    python -m src.analysis.controversy --label-full --min-comments 15   # whole-thread label on the articles of
+                                                             # the main setting -> full_label/min15/
     python -m src.analysis.controversy --label volume        # -> results/controversy/label_volume/
     python -m src.analysis.controversy --legacy --period p1  # first setting on the first period (regression check:
                                                              # whole-thread combined label, no history group)
@@ -90,6 +96,7 @@ LATER_MIN = 5  # comments after the first k needed when the label leaves the ear
 SEEDS = [42, 43, 44]
 ROLL_BLOCKS = 6
 EMBED_DIMS = 16
+FDR_Q = 0.05
 DEFINITION = "conflict"
 CATEGORIES = ["giai-tri", "kinh-doanh", "phap-luat", "the-gioi", "thoi-su"]
 GROUPS = {
@@ -108,6 +115,9 @@ def use_legacy_groups() -> None:
     GROUPS.pop("history", None)
     ALL[:] = [f for g in LEGACY_GROUPS for f in GROUPS[g]]
 BASELINES = {"hours_to_k": "log_hours_to_k", "early_p_neg": "p_neg", "early_reply_share": "reply_share"}
+# direction of each single-feature baseline fixed in advance (the direction of the first analyses): a slow
+# start, a negative start and many early replies all go with a controversial thread
+FIXED_SIGNS = {"log_hours_to_k": 1.0, "p_neg": 1.0, "reply_share": 1.0}
 
 
 # ------------------------------------------------------------------------------------------- data
@@ -178,7 +188,8 @@ def early_features(a: pd.DataFrame, c: pd.DataFrame, k: int, min_comments: int =
         recs = e.to_dict("records")
         hours = (e["created"] - pub[aid]).dt.total_seconds().to_numpy() / 3600
         gaps = np.diff(hours)
-        row = {"article_id": aid, "reply_share": float(e["is_reply"].mean()), "n_users": e["user_hash"].nunique(),
+        row = {"article_id": aid, "kth_created": e["created"].iloc[-1],
+               "reply_share": float(e["is_reply"].mean()), "n_users": e["user_hash"].nunique(),
                "log_hours_to_k": float(np.log1p(max(hours[-1], 0))),
                "log_mean_gap": float(np.log1p(max(gaps.mean(), 0))) if len(gaps) else 0.0,
                "early_users": list(e["user_hash"].unique()), "early_text": " ".join(e["text"].astype(str)),
@@ -196,15 +207,23 @@ def early_features(a: pd.DataFrame, c: pd.DataFrame, k: int, min_comments: int =
     return f
 
 
-def graph_features(f: pd.DataFrame, c: pd.DataFrame, train_ids: set) -> pd.DataFrame:
-    """Frequent and central users and centralities from the graphs of the training articles only."""
-    tc = c[c["article_id"].isin(train_ids)]
+def first_comments(c: pd.DataFrame, k: int) -> pd.DataFrame:
+    """The first k comments of each article (c is sorted by article and time, as load() returns it)."""
+    return c[c.groupby("article_id").cumcount() < k]
+
+
+def graph_features(f: pd.DataFrame, c: pd.DataFrame, train_ids: set, k: int = K) -> pd.DataFrame:
+    """Frequent and central users and centralities from the graphs of the first k comments of the training
+    articles only, so a training article's label comments (after the k-th) never shape its own features."""
+    tc = first_comments(c[c["article_id"].isin(train_ids)], k)
     users, _ = user_graph.user_table(tc)
-    frequent = set(users.loc[users["is_frequent"], "user_hash"])
-    g = reply_graph.build_graph(reply_graph.reply_edges(tc))
-    pr = nx.pagerank(g, alpha=reply_graph.DAMPING, weight="weight")  # same settings as reply_graph.centrality,
-    au = nx.hits(g, max_iter=1000, normalized=True)[1]               # without the slow betweenness
-    cut = pd.Series(pr).quantile(1 - reply_graph.CENTRAL_TOP_SHARE)
+    frequent = set(users.loc[users["is_frequent"], "user_hash"]) if len(users) else set()
+    g = reply_graph.build_graph(reply_graph.reply_edges(tc)) if len(tc) else nx.DiGraph()
+    pr, au = {}, {}
+    if g.number_of_edges():
+        pr = nx.pagerank(g, alpha=reply_graph.DAMPING, weight="weight")  # same settings as
+        au = nx.hits(g, max_iter=1000, normalized=True)[1]               # reply_graph.centrality, no betweenness
+    cut = pd.Series(pr, dtype=float).quantile(1 - reply_graph.CENTRAL_TOP_SHARE) if pr else np.inf
     central = {u for u, v in pr.items() if v >= cut}
     g = pd.DataFrame({
         "share_frequent": [np.mean([u in frequent for u in us]) for us in f["early_users"]],
@@ -215,30 +234,40 @@ def graph_features(f: pd.DataFrame, c: pd.DataFrame, train_ids: set) -> pd.DataF
     return pd.concat([f.drop(columns=[x for x in g.columns if x in f.columns]), g], axis=1)
 
 
-def history_features(f: pd.DataFrame, c: pd.DataFrame, train_ids: set) -> pd.DataFrame:
-    """For each article, the early commenters' comments on training articles published strictly before it."""
-    pub = f.set_index("article_id")["published"]
-    tc = c[c["article_id"].isin(train_ids)]
-    art_pub = tc["article_id"].map(dict(zip(f["article_id"], f["published"])))
-    if art_pub.isna().any():          # training articles outside f (not enough comments): their own time
-        extra = c.drop_duplicates("article_id").set_index("article_id")["created"]
-        art_pub = art_pub.fillna(tc["article_id"].map(extra))
+def _ns(t) -> np.ndarray:
+    """Timestamps (UTC) as int64 nanoseconds."""
     epoch = pd.Timestamp("1970-01-01", tz="UTC")
-    tc = tc.assign(_t=((pd.to_datetime(art_pub, utc=True) - epoch) // pd.Timedelta(1, "ns")).to_numpy("int64"), _neg=(tc["sentiment"] == "neg").astype(float),
-                   _unc=tc["uncivil"].astype(float), _rep=tc["is_reply"].astype(float)).sort_values("_t")
-    prior = {u: (g["_t"].to_numpy(), np.cumsum(g[["_neg", "_unc", "_rep"]].to_numpy(), 0))
-             for u, g in tc.groupby("user_hash")}
-    base = tc[["_neg", "_unc", "_rep"]].mean().to_numpy() if len(tc) else np.zeros(3)
+    return ((pd.to_datetime(pd.Series(t), utc=True) - epoch) // pd.Timedelta(1, "ns")).to_numpy("int64")
+
+
+def history_features(f: pd.DataFrame, c: pd.DataFrame, train_ids: set, k: int = K) -> pd.DataFrame:
+    """For each article, its early commenters' comments on training articles written strictly before the
+    article's k-th comment (comment time, not publication time), leaving out the article's own comments."""
+    cols = ["_neg", "_unc", "_rep"]
+    tc = c[c["article_id"].isin(train_ids)]
+    tc = tc.assign(_t=_ns(tc["created"]), _neg=(tc["sentiment"] == "neg").astype(float).to_numpy(),
+                   _unc=tc["uncivil"].astype(float).to_numpy(), _rep=tc["is_reply"].astype(float).to_numpy())
+    tc = tc.sort_values("_t", kind="mergesort")
+    prior = {u: (g["_t"].to_numpy(), np.cumsum(g[cols].to_numpy(), 0)) for u, g in tc.groupby("user_hash")}
+    base = tc[cols].mean().to_numpy() if len(tc) else np.zeros(3)
+    cutoff = dict(zip(f["article_id"], _ns(f["kth_created"])))
+    own = {}   # (article, user) -> (count, sums) of the article's own training comments before its cutoff
+    first = tc[tc["article_id"].isin(list(cutoff))]
+    first = first[first["_t"].to_numpy() < first["article_id"].map(cutoff).to_numpy("int64")]
+    for key, g in first.groupby(["article_id", "user_hash"]):
+        own[key] = (len(g), g[cols].sum().to_numpy())
     rows = []
     for aid, users in zip(f["article_id"], f["early_users"]):
-        t = (pub[aid] - epoch) // pd.Timedelta(1, "ns")
+        t = cutoff[aid]
         counts, sums = [], []
         for u in users:
             times, cum = prior.get(u, (np.array([], "int64"), None))
-            n = int(np.searchsorted(times, t, side="left"))
+            n_all = int(np.searchsorted(times, t, side="left"))
+            o_n, o_sum = own.get((aid, u), (0, np.zeros(3)))
+            n = n_all - o_n
             counts.append(n)
             if n:
-                sums.append(cum[n - 1] / n)
+                sums.append((cum[n_all - 1] - o_sum) / n)
         rate = np.mean(sums, 0) if sums else base
         rows.append({"hist_share": float(np.mean([n > 0 for n in counts])),
                      "hist_log_n": float(np.mean(np.log1p(counts))), "hist_p_neg": float(rate[0]),
@@ -259,12 +288,12 @@ def embedding_matrix(f: pd.DataFrame) -> np.ndarray | None:
     return early[[pos[a] for a in f["article_id"]]]
 
 
-def split_features(f: pd.DataFrame, c: pd.DataFrame, train: np.ndarray) -> pd.DataFrame:
+def split_features(f: pd.DataFrame, c: pd.DataFrame, train: np.ndarray, k: int = K) -> pd.DataFrame:
     """Features that depend on which articles are training articles: user graphs and commenter history."""
     ids = set(f.loc[train, "article_id"])
-    f = graph_features(f, c, ids)
+    f = graph_features(f, c, ids, k)
     if "history" in GROUPS:
-        f = history_features(f, c, ids)
+        f = history_features(f, c, ids, k)
     return f
 
 
@@ -306,7 +335,7 @@ def prepare(a, c, k: int, split: str = "time", min_comments: int | None = None, 
     else:  # stratify the random split on the label computed on all rows
         hint = make_label(f, np.ones(len(f), bool), label, top)
         train = random_split(f, hint)
-    f = split_features(f, c, train)
+    f = split_features(f, c, train, k)
     y = make_label(f, train, label, top)
     return f, y, train
 
@@ -395,13 +424,16 @@ def run_text(f, y, train, with_features: bool) -> tuple[dict, np.ndarray]:
 
 
 def run_baseline(feature, f, y, train) -> tuple[dict, np.ndarray]:
-    """A single feature used as the score; its sign and F1 threshold are chosen on train."""
+    """A single feature used as the score; its sign and F1 threshold are chosen on train. `auc_fixed_sign` is
+    the test AUC with the sign fixed in advance (FIXED_SIGNS) instead."""
     tr = f.loc[train, feature].to_numpy(float)
     sign = 1.0 if roc_auc_score(y[train], tr) >= 0.5 else -1.0
-    score = sign * f.loc[~train, feature].to_numpy(float)
+    te = f.loc[~train, feature].to_numpy(float)
+    score = sign * te
     t = f1_threshold(y[train], sign * tr)
     m = evaluate(y[~train], score, (score >= t).astype(int))
-    m.update({"sign": int(sign)})
+    m.update({"sign": int(sign), "fixed_sign": int(FIXED_SIGNS[feature]),
+              "auc_fixed_sign": round(float(roc_auc_score(y[~train], FIXED_SIGNS[feature] * te)), 3)})
     return m, score
 
 
@@ -445,27 +477,39 @@ def run_embedding(f, y, train, emb: np.ndarray) -> tuple[dict, np.ndarray]:
     return m, score
 
 
-def rolling(a, c, k: int = K, label: str = DEFINITION, label_after_k: bool = True, top: float = TOP,
-            groups: dict | None = None) -> pd.DataFrame:
-    """Expanding-window evaluation on the development articles (the earliest TRAIN_SHARE): ROLL_BLOCKS time
-    blocks, fold i trains on blocks 1..i and tests on block i + 1. Baselines and LR / RF / HGB (seed 42) on all
-    features, plus LR on each feature-group configuration in `groups`. One row per fold and model."""
-    f0 = base_frame(a, c, k, label=label, label_after_k=label_after_k)
+def rolling_folds(a, c, k: int = K, label: str = DEFINITION, label_after_k: bool = True, top: float = TOP,
+                  min_comments: int | None = None):
+    """Expanding-window folds on the development articles (the earliest TRAIN_SHARE): ROLL_BLOCKS time blocks,
+    fold i trains on blocks 1..i and tests on block i + 1. Yields (fold, frame, labels, train mask); folds with a
+    single class on either side are skipped."""
+    f0 = base_frame(a, c, k, min_comments, label=label, label_after_k=label_after_k)
     f0 = f0[time_split(f0)].sort_values("published").reset_index(drop=True)
     block = np.minimum((np.arange(len(f0)) * ROLL_BLOCKS) // len(f0), ROLL_BLOCKS - 1)
-    rows = []
     for i in range(1, ROLL_BLOCKS):
         sub = f0[block <= i].reset_index(drop=True)
         train = (block[block <= i] < i)
-        sub = split_features(sub, c, train)
+        sub = split_features(sub, c, train, k)
         y = make_label(sub, train, label, top)
         if len(np.unique(y[~train])) < 2 or len(np.unique(y[train])) < 2:
             continue
+        yield i, sub, y, train
+
+
+def rolling(a, c, k: int = K, label: str = DEFINITION, label_after_k: bool = True, top: float = TOP,
+            groups: dict | None = None, min_comments: int | None = None) -> pd.DataFrame:
+    """Rolling evaluation (rolling_folds): baselines and LR / RF / HGB (seed 42) on all features, plus LR on each
+    feature-group configuration in `groups` (its "all" configuration is the LR row already written, so it is
+    not repeated). One row per fold and model."""
+    rows = []
+    for i, sub, y, train in rolling_folds(a, c, k, label, label_after_k, top, min_comments):
+        test_dates = sub.loc[~train, "published"]
         info = {"fold": i, "n_train": int(train.sum()), "n_test": int((~train).sum()),
-                "test_positive_share": round(float(y[~train].mean()), 3)}
+                "test_positive_share": round(float(y[~train].mean()), 3),
+                "test_start": str(test_dates.min().date()), "test_end": str(test_dates.max().date())}
         for name, feat in BASELINES.items():
             m, _ = run_baseline(feat, sub, y, train)
-            rows.append({**info, "model": name, "features": "single", "auc": m["auc"], "pr_auc": m["pr_auc"]})
+            rows.append({**info, "model": name, "features": "single", "auc": m["auc"], "pr_auc": m["pr_auc"],
+                         "sign": m["sign"], "auc_fixed_sign": m["auc_fixed_sign"]})
         for name in ("lr", "rf", "hgb"):
             est, grid = tabular(name, SEED)
             x = sub[ALL].to_numpy(float)
@@ -473,6 +517,8 @@ def rolling(a, c, k: int = K, label: str = DEFINITION, label_after_k: bool = Tru
             rows.append({**info, "model": name, "features": "all", "auc": roc_auc_score(y[~train], score),
                          "pr_auc": average_precision_score(y[~train], score)})
         for cfg, cols in (groups or {}).items():
+            if cfg == "all":
+                continue
             est, grid = tabular("lr")
             x = sub[cols].to_numpy(float)
             score, _, _ = fit_predict(est, grid, x[train], y[train], x[~train])
@@ -495,14 +541,76 @@ def rolling_summary(r: pd.DataFrame) -> pd.DataFrame:
     return out.reset_index().sort_values("auc_mean", ascending=False)
 
 
-def group_ablation(f, y, train) -> pd.DataFrame:
-    configs = group_configs()
-    rows = []
-    for cfg, cols in configs.items():
+def group_ablation(f, y, train) -> tuple[pd.DataFrame, dict]:
+    """Metrics of LR / RF / HGB on each feature-group configuration, and their test scores ("model:config")."""
+    rows, scores = [], {}
+    for cfg, cols in group_configs().items():
         for name in ("lr", "rf", "hgb"):
-            m, _, _ = run_tabular(name, f, y, train, cols)
+            m, s, _ = run_tabular(name, f, y, train, cols)
             rows.append({"features": cfg, "model": name, **m})
-    return pd.DataFrame(rows)
+            scores[f"{name}:{cfg}"] = s
+    return pd.DataFrame(rows), scores
+
+
+def bootstrap_auc_diff(y, a, b, n: int = N_BOOT, seed: int = SEED) -> dict:
+    """Paired bootstrap of AUC(a) - AUC(b) on the same items: difference, 95% percentile interval and a
+    two-sided p-value (twice the smaller share of resamples on either side of zero)."""
+    y, a, b = np.asarray(y), np.asarray(a, float), np.asarray(b, float)
+    rng = np.random.default_rng(seed)
+    d = []
+    for _ in range(n):
+        i = rng.integers(0, len(y), len(y))
+        if len(np.unique(y[i])) < 2:
+            continue
+        d.append(roc_auc_score(y[i], a[i]) - roc_auc_score(y[i], b[i]))
+    d = np.asarray(d)
+    p = min(1.0, (2 * min((d <= 0).sum(), (d >= 0).sum()) + 1) / (len(d) + 1))
+    return {"auc_a": float(roc_auc_score(y, a)), "auc_b": float(roc_auc_score(y, b)),
+            "delta": float(roc_auc_score(y, a) - roc_auc_score(y, b)),
+            "ci95_low": float(np.percentile(d, 2.5)), "ci95_high": float(np.percentile(d, 97.5)), "p": float(p)}
+
+
+def bh(p) -> np.ndarray:
+    """Benjamini-Hochberg adjusted p-values (no statsmodels needed on the server)."""
+    p = np.asarray(p, float)
+    order = np.argsort(p)
+    adj = p[order] * len(p) / np.arange(1, len(p) + 1)
+    adj = np.minimum.accumulate(adj[::-1])[::-1]
+    out = np.empty_like(p)
+    out[order] = np.minimum(adj, 1.0)
+    return out
+
+
+def paired_tests(scores: pd.DataFrame, n: int = N_BOOT) -> pd.DataFrame:
+    """Paired bootstrap tests on held-out test scores (a frame with y and one column per model; group-ablation
+    columns are named "model:config"). Families, each with its own Benjamini-Hochberg correction:
+        model_vs_baseline    every model against every single-feature baseline (strongest_baseline: the
+                             baseline with the highest test AUC, the hardest comparison)
+        all_vs_only_group    LR / RF / HGB on all features against the same model on one feature group
+        all_vs_minus_group   all features against all minus one group"""
+    y = scores["y"].to_numpy()
+    base = [b for b in BASELINES if b in scores]
+    strongest = max(base, key=lambda b: roc_auc_score(y, scores[b])) if base else None
+    models = [m for m in scores.columns if m not in ("article_id", "y", "majority") and m not in BASELINES
+              and ":" not in m]
+    pairs = [("model_vs_baseline", m, b) for m in models for b in base]
+    for name in ("lr", "rf", "hgb"):
+        if f"{name}:all" not in scores:
+            continue
+        for g in GROUPS:
+            for fam, cfg in (("all_vs_only_group", f"only_{g}"), ("all_vs_minus_group", f"all_minus_{g}")):
+                if f"{name}:{cfg}" in scores:
+                    pairs.append((fam, f"{name}:all", f"{name}:{cfg}"))
+    rows = [{"family": fam, "a": a, "b": b, **bootstrap_auc_diff(y, scores[a], scores[b], n),
+             "strongest_baseline": b == strongest} for fam, a, b in pairs]
+    out = pd.DataFrame(rows)
+    if out.empty:
+        return out
+    out["p_bh"], out["significant"] = np.nan, False
+    for _, g in out.groupby("family"):
+        adj = bh(g["p"])
+        out.loc[g.index, "p_bh"], out.loc[g.index, "significant"] = adj, adj <= FDR_Q
+    return out
 
 
 def group_configs() -> dict:
@@ -554,11 +662,11 @@ def interpretation(f, y, train, fitted) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def run(skip_ablations: bool = False, label_after_k: bool = True, label: str = DEFINITION,
-        period: str | None = None, out=None) -> dict:
+        period: str | None = None, out=None, min_comments: int | None = None) -> dict:
     t0 = time.time()
     out = out or OUT
     a, c = load(period)
-    f, y, train = prepare(a, c, k=K, label=label, label_after_k=label_after_k)
+    f, y, train = prepare(a, c, k=K, label=label, label_after_k=label_after_k, min_comments=min_comments)
     tables = {}
     tables["ladder.csv"], scores, fitted = ladder(f, y, train)
     yt = y[~train]
@@ -567,19 +675,25 @@ def run(skip_ablations: bool = False, label_after_k: bool = True, label: str = D
               for m in scores if m not in ("majority", "hours_to_k")]
     tables["paired_auc.csv"] = pd.DataFrame(paired)
     tables["lr_coefficients.csv"], tables["permutation_importance.csv"] = interpretation(f, y, train, fitted)
-    roll = rolling(a, c, K, label, label_after_k, groups=None if skip_ablations else group_configs())
+    roll = rolling(a, c, K, label, label_after_k, groups=None if skip_ablations else group_configs(),
+                   min_comments=min_comments)
     tables["rolling_folds.csv"], tables["rolling_summary.csv"] = roll, rolling_summary(roll)
+    test_ids = f.loc[~train, "article_id"].to_numpy()
+    ablation_scores = {}
     if not skip_ablations:
-        tables["ablation_groups.csv"] = group_ablation(f, y, train)
+        tables["ablation_groups.csv"], ablation_scores = group_ablation(f, y, train)
         tables["ablation_design.csv"] = design_ablation(a, c, label, label_after_k)
+        tables["ablation_scores.csv"] = pd.DataFrame({"article_id": test_ids, "y": yt, **ablation_scores})
+    test_scores = pd.DataFrame({"article_id": test_ids, "y": yt, **scores})
+    tables["paired_tests.csv"] = paired_tests(pd.concat([test_scores, pd.DataFrame(ablation_scores)], axis=1))
+    tables["test_scores.csv"] = test_scores
     out.mkdir(parents=True, exist_ok=True)
     for name, t in tables.items():
         t.round(4).to_csv(out / name, index=False, encoding=CSV_ENCODING)
-    pd.DataFrame({"article_id": f.loc[~train, "article_id"], "y": yt,
-                  **{m: np.round(s, 4) for m, s in scores.items()}}).to_csv(out / "test_scores.csv", index=False,
-                                                                               encoding=CSV_ENCODING)
     rs = tables["rolling_summary.csv"]
+    pt = tables["paired_tests.csv"]
     summary = {"label": label, "label_after_k": label_after_k, "period": period or "all", "groups": list(GROUPS),
+        "min_comments": min_comments,
         **run_info(), "hardware": hardware(), "k": K, "top_share": TOP,
         "articles": int(len(f)), "train": int(train.sum()), "test": int((~train).sum()),
         "train_period": [str(f.loc[train, "published"].min()), str(f.loc[train, "published"].max())],
@@ -588,6 +702,11 @@ def run(skip_ablations: bool = False, label_after_k: bool = True, label: str = D
         "model_chosen_by_train_cv_auc": best,
         "ladder": tables["ladder.csv"][["model", "auc", "auc_ci95", "pr_auc", "f1", "cv_auc"]].to_dict("records"),
         "rolling": (rs[rs["features"].isin(["all", "single"])].round(3).to_dict("records") if len(rs) else []),
+        "baselines_fixed_sign": tables["ladder.csv"].query("level == 'baseline' and model != 'majority'")
+                                [["model", "sign", "auc", "auc_fixed_sign"]].to_dict("records"),
+        "paired_vs_strongest_baseline": (pt[pt["strongest_baseline"]][["a", "b", "delta", "ci95_low", "ci95_high",
+                                                                        "p_bh"]].round(3).to_dict("records")
+                                         if len(pt) else []),
         "seconds": round(time.time() - t0, 1),
     }
     (out / "metrics.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
@@ -601,6 +720,9 @@ def main(argv=None) -> int:
                    help="label from the whole 48-hour thread (overlaps the features; results/controversy/full_label/)")
     p.add_argument("--label", default=DEFINITION, choices=list(LABEL_COLUMNS))
     p.add_argument("--period", help="only the articles of this collection period (p1, p2)")
+    p.add_argument("--min-comments", type=int,
+                   help="only articles with at least this many comments in 48 hours (with --label-full: 15 keeps "
+                        "the articles of the main setting; results in a min<N>/ subfolder)")
     p.add_argument("--legacy", action="store_true",
                    help="first setting: whole-thread combined label, no history group (results/controversy/legacy/)")
     a = p.parse_args(argv)
@@ -618,7 +740,10 @@ def main(argv=None) -> int:
             out = out / f"label_{label}"
     if a.period:
         out = out / f"period_{a.period}"
-    print(json.dumps(run(a.skip_ablations, after_k, label, a.period, out), indent=2, ensure_ascii=False, default=str))
+    if a.min_comments:
+        out = out / f"min{a.min_comments}"
+    print(json.dumps(run(a.skip_ablations, after_k, label, a.period, out, a.min_comments), indent=2,
+                     ensure_ascii=False, default=str))
     return 0
 
 
