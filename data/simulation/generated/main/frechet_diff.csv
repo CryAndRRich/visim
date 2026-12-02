@@ -1,0 +1,12 @@
+﻿source,minus,difference,ci_low,ci_high,source_closer,minus_closer
+retrieval,A,-0.0458,-0.0491,-0.0429,True,False
+B,A,0.0004,-0.0018,0.0026,False,False
+C,A,0.0057,0.002,0.0088,False,True
+D,A,-0.0032,-0.0057,-0.0008,True,False
+A_temp10,A,-0.0079,-0.0098,-0.0058,True,False
+A,retrieval,0.0458,0.0429,0.0491,False,True
+B,retrieval,0.0462,0.0427,0.0501,False,True
+C,retrieval,0.0515,0.0481,0.055,False,True
+D,retrieval,0.0427,0.0397,0.0463,False,True
+A_temp10,retrieval,0.0379,0.0346,0.041,False,True
+D,B,-0.0035,-0.0056,-0.0014,True,False

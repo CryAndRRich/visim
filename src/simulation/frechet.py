@@ -16,9 +16,12 @@ same weights serve the real comments and every source, and a comment takes the w
 weighted mean and covariance. Resampling articles with replacement (the first version) duplicated some comments and
 dropped others; the Frechet distance is biased upwards by the smaller effective sample, so the draws sat above the
 point estimate and the 95% interval did not contain it. Weighting keeps every comment, so the draws keep the sample
-size of the estimate. Intervals are 95% percentile intervals of the draws, for the distance of each source and for
-paired differences (each source minus A, each source minus retrieval, D minus AR, D minus B): a difference is taken
-within each draw, so the shared real side and the article mix cancel. `boot_mean - frechet` shows any remaining bias.
+size of the estimate. The weights still lower the effective sample size (Kish), so the draws keep a smaller upward
+bias, about the same for every source (about 0.006 on 200 articles): the 95% intervals are percentile intervals of
+the draws shifted down by the bias of each quantity (`bias` = mean of the draws minus the point estimate), for the
+distance of each source and for paired differences (each source minus A, each source minus retrieval, D minus AR, D
+minus B). A difference is taken within each draw, so the shared real side, the article mix and most of the bias
+cancel.
 
 Floor: the distance between the real comments of two random halves of the articles (FLOOR_REPEATS random splits), i.e.
 real against real on other articles. Each half has half the comments, so the floor carries more finite-sample bias
@@ -169,15 +172,16 @@ def compute(srcs: dict[str, tuple[np.ndarray, np.ndarray]], n_boot: int = N_BOOT
     boot = pd.DataFrame(draws)
     rows = []
     for n in names:
-        lo, hi = np.percentile(boot[n], [2.5, 97.5])
+        bias = float(boot[n].mean()) - point[n]
+        lo, hi = np.percentile(boot[n], [2.5, 97.5]) - bias
         rows.append({"source": n, "articles": len(arts), "comments_real": len(data["real"][1]),
                      "comments_source": len(data[n][1]), "frechet": point[n], "ci_low": lo, "ci_high": hi,
-                     "boot_mean": float(boot[n].mean())})
+                     "boot_mean": float(boot[n].mean()), "bias": bias})
     table = pd.DataFrame(rows)
     diffs = []
     for a, b in pairs_for(names):
         d = boot[a] - boot[b]
-        lo, hi = np.percentile(d, [2.5, 97.5])
+        lo, hi = np.percentile(d, [2.5, 97.5]) - (float(d.mean()) - (point[a] - point[b]))
         diffs.append({"source": a, "minus": b, "difference": point[a] - point[b], "ci_low": lo, "ci_high": hi,
                       "source_closer": bool(hi < 0), "minus_closer": bool(lo > 0)})
     diff = pd.DataFrame(diffs)
@@ -199,7 +203,7 @@ def compute(srcs: dict[str, tuple[np.ndarray, np.ndarray]], n_boot: int = N_BOOT
         table = pd.concat([table, pd.DataFrame([{
             "source": "real_split_half", "articles": half, "comments_real": int(first[pos].sum()),
             "comments_source": int((~first[pos]).sum()), "frechet": float(np.mean(vals)), "ci_low": lo, "ci_high": hi,
-            "boot_mean": float(np.mean(vals))}])], ignore_index=True)
+            "boot_mean": float(np.mean(vals)), "bias": 0.0}])], ignore_index=True)
     return table, diff
 
 
