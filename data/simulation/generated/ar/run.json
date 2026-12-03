@@ -1,0 +1,48 @@
+{
+  "data": "data/tasks",
+  "seed": 42,
+  "created_at": "2026-12-03T06:35:32+00:00",
+  "git_commit": "8f05f0d",
+  "vllm": "0.33.0",
+  "model": "Qwen/Qwen2.5-7B-Instruct",
+  "temperature": 0.8,
+  "top_p": 0.95,
+  "articles": "articles",
+  "seed_offset": 0,
+  "max_comments": null,
+  "max_tokens": 6144,
+  "repetition_penalty": 1.0,
+  "chunk": 25,
+  "retries": 391,
+  "schema": true,
+  "conditions": [
+    "AR"
+  ],
+  "titles": null,
+  "threads": 200,
+  "finished_at": "2026-12-03 13:56:47",
+  "minutes": 22.2,
+  "failed": 0,
+  "records": 200,
+  "ids_stripped": 38,
+  "problems_this_run": {
+    "repeats an earlier comment": 3699,
+    "non-Vietnamese characters": 88,
+    "invalid json": 3,
+    "parent c28 is not an earlier comment": 1
+  },
+  "rejected_by_condition": {
+    "AR": {
+      "threads": 200,
+      "failed": 0,
+      "retries": 391,
+      "ids_stripped": 38,
+      "rejected": {
+        "repeats an earlier comment": 3699,
+        "non-Vietnamese characters": 88,
+        "invalid json": 3,
+        "parent c28 is not an earlier comment": 1
+      }
+    }
+  }
+}

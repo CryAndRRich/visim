@@ -181,6 +181,9 @@ scp -r dc_2_user01:$here/results/incivility/server results/incivility/
 scp -r dc_2_user01:$here/results/clickbait/server results/clickbait/
 scp dc_2_user01:$here/data/processed/{comment_relevance.parquet,article_embeddings.npz,embeddings_summary.json} data/processed/
 scp -r dc_2_user01:$here/$GEN ./server_generated     # then move the run folders into $GEN/ (see the runbook)
+rsync -a dc_2_user01:$here/results/controversy/ results/controversy/      # after c-controversy and s-gnn
+rsync -a dc_2_user01:$here/data/processed/early_comment_vectors.npz data/processed/
+rsync -a dc_2_user01:$here/$GEN/ar dc_2_user01:$here/$GEN/scale $GEN/   # after s-ar, s-scale, s-label, s-semantic
 EOF
     ;;
 *)

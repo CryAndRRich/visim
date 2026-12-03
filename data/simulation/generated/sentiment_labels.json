@@ -1,8 +1,8 @@
 {
   "data": "data/tasks",
   "seed": 42,
-  "created_at": "2026-12-01T04:22:27+00:00",
-  "git_commit": "d76e2de",
+  "created_at": "2026-12-03T08:33:27+00:00",
+  "git_commit": "8f05f0d",
   "model": "5CD-AI/Vietnamese-Sentiment-visobert",
   "weights": "results/models/sentiment/visobert_ft",
   "seeds": [
@@ -85,5 +85,17 @@
     "neu": 0.3409,
     "neg": 0.2618
   },
-  "minutes": 8.3
+  "minutes": 0.6,
+  "ar": {
+    "comments": 8682,
+    "pos": 0.452,
+    "neu": 0.3119,
+    "neg": 0.2361
+  },
+  "scale": {
+    "comments": 8682,
+    "pos": 0.3832,
+    "neg": 0.3147,
+    "neu": 0.3021
+  }
 }

@@ -560,10 +560,16 @@ def generation_record(run_dir: Path) -> dict:
 
 
 def frechet_outputs(run_dir: Path, extra: list[tuple[Path, str]]) -> dict[str, pd.DataFrame]:
-    """Frechet tables: recomputed from the saved E5 vectors when they exist, else those of the run folder."""
+    """Frechet tables of the run folder. They are recomputed from the saved E5 vectors only when the vectors exist
+    and a table is missing or older than one of the vector files (the GPU server writes the tables right after the
+    vectors, so a copied run folder is reused instead of repeating the bootstrap)."""
     from . import frechet as fr
     if fr.available(run_dir, extra):
-        fr.run(run_dir, extra, INCLUDE_FAILED)
+        vectors = [fr.REAL_VECTORS, *[Path(p) / fr.VECTORS for p in [run_dir, *[e[0] for e in extra]]]]
+        tables = [run_dir / "frechet.csv", run_dir / "frechet_diff.csv"]
+        newest = max(v.stat().st_mtime for v in vectors)
+        if not all(t.exists() and t.stat().st_mtime >= newest for t in tables):
+            fr.run(run_dir, extra, INCLUDE_FAILED)
     return {name: pd.read_csv(run_dir / name, encoding=CSV_ENCODING)
             for name in ("frechet.csv", "frechet_diff.csv") if (run_dir / name).exists()}
 

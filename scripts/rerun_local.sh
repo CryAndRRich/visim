@@ -12,7 +12,12 @@
 #     labels        final corpus labels (needs the server fine-tuning outputs), test scores, agreement
 #     threads       thread metrics (needs the server embeddings), headline-complaint check sheet
 #     effect        clickbait effect
-#     controversy   early controversy: main setting, whole-thread label, volume label, first-setting check
+#     controversy   early controversy: main setting, whole-thread label (all and >= 15 comments), volume label,
+#                   first-setting check on period p1, period p2 only (the server stage c-controversy is the same)
+#     extras        extra analyses of saved results: classifier test errors, calibration, classical models on
+#                   the test set, fair dev scores, label drift between periods; structure and graphs by period;
+#                   early controversy paired tests, calibration and category errors (after controversy and the
+#                   server stage s-gnn)
 #     sim-sample    articles, pilot, examples, personas, baselines, rewrite title sheets  -> STOP: write titles
 #     sim-titles    check the rewritten titles with the clickbait model
 #     sim-label     incivility labels of the simulated runs (only when the final incivility model is TF-IDF)
@@ -126,9 +131,23 @@ controversy)
     log=$LOGS/controversy_$(date +%m%d_%H%M).log
     nohup bash -c "$PY -u -m src.analysis.controversy && \
         $PY -u -m src.analysis.controversy --skip-ablations --label-full && \
+        $PY -u -m src.analysis.controversy --skip-ablations --label-full --min-comments 15 && \
         $PY -u -m src.analysis.controversy --skip-ablations --label volume && \
-        $PY -u -m src.analysis.controversy --skip-ablations --legacy --period p1" > "$log" 2>&1 &
+        $PY -u -m src.analysis.controversy --skip-ablations --legacy --period p1 && \
+        $PY -u -m src.analysis.controversy --skip-ablations --period p2" > "$log" 2>&1 &
     echo "early controversy started (pid $!, about 1.5 to 3 hours); log: $log"
+    ;;
+extras)
+    for t in clickbait sentiment incivility; do
+        run $PY -m src.classifiers.report_extras test-classical $t
+        run $PY -m src.classifiers.report_extras test-extras $t
+        run $PY -m src.classifiers.report_extras dev-fair $t
+    done
+    run $PY -m src.classifiers.report_extras drift
+    echo "label drift check (optional): report_extras drift-sheet <task> --out DIR --key FILE, label the sheet"
+    echo "blind, then report_extras drift-score <task> --sheet FILE --key FILE"
+    run $PY -m src.features.period_extras
+    run $PY -m src.analysis.report_extras
     ;;
 sim-sample)
     run $PY -m src.simulation.sample
