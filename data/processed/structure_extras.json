@@ -1,0 +1,828 @@
+{
+  "structure_by_period": {
+    "threads": {
+      "p1": 1244,
+      "p2": 2911
+    },
+    "zero_comment_share": {
+      "p1": 0.1439,
+      "p2": 0.1594
+    },
+    "metrics": {
+      "all_threads": {
+        "size": {
+          "median_p1": 6.0,
+          "median_p2": 6.0,
+          "mean_p1": 15.8674,
+          "mean_p2": 16.1116,
+          "cliffs_delta_p2_vs_p1": -0.001,
+          "ci95": [
+            -0.037,
+            0.038
+          ],
+          "mannwhitney_p": 0.968
+        },
+        "n_top": {
+          "median_p1": 4.5,
+          "median_p2": 4.0,
+          "mean_p1": 10.2018,
+          "mean_p2": 10.1233,
+          "cliffs_delta_p2_vs_p1": -0.006,
+          "ci95": [
+            -0.042,
+            0.034
+          ],
+          "mannwhitney_p": 0.772
+        },
+        "n_replies": {
+          "median_p1": 1.0,
+          "median_p2": 1.0,
+          "mean_p1": 5.6656,
+          "mean_p2": 5.9883,
+          "cliffs_delta_p2_vs_p1": 0.024,
+          "ci95": [
+            -0.011,
+            0.061
+          ],
+          "mannwhitney_p": 0.2
+        },
+        "reply_ratio": {
+          "median_p1": 0.2,
+          "median_p2": 0.2258,
+          "mean_p1": 0.2265,
+          "mean_p2": 0.2423,
+          "cliffs_delta_p2_vs_p1": 0.042,
+          "ci95": [
+            0.002,
+            0.081
+          ],
+          "mannwhitney_p": 0.0408
+        },
+        "n_users": {
+          "median_p1": 5.5,
+          "median_p2": 6.0,
+          "mean_p1": 13.9751,
+          "mean_p2": 14.1728,
+          "cliffs_delta_p2_vs_p1": -0.004,
+          "ci95": [
+            -0.039,
+            0.034
+          ],
+          "mannwhitney_p": 0.852
+        },
+        "max_depth_2l": {
+          "median_p1": 2.0,
+          "median_p2": 2.0,
+          "mean_p1": 1.3859,
+          "mean_p2": 1.3906,
+          "cliffs_delta_p2_vs_p1": 0.01,
+          "ci95": [
+            -0.021,
+            0.044
+          ],
+          "mannwhitney_p": 0.568
+        },
+        "structural_virality_2l": {
+          "median_p1": 1.9444,
+          "median_p2": 2.0,
+          "mean_p1": 1.9474,
+          "mean_p2": 1.9801,
+          "cliffs_delta_p2_vs_p1": 0.036,
+          "ci95": [
+            -0.003,
+            0.075
+          ],
+          "mannwhitney_p": 0.0861
+        },
+        "max_depth_rec": {
+          "median_p1": 2.0,
+          "median_p2": 2.0,
+          "mean_p1": 1.926,
+          "mean_p2": 1.9523,
+          "cliffs_delta_p2_vs_p1": 0.012,
+          "ci95": [
+            -0.024,
+            0.048
+          ],
+          "mannwhitney_p": 0.533
+        },
+        "mean_depth_rec": {
+          "median_p1": 1.2,
+          "median_p2": 1.25,
+          "mean_p1": 1.2985,
+          "mean_p2": 1.3171,
+          "cliffs_delta_p2_vs_p1": 0.041,
+          "ci95": [
+            0.002,
+            0.079
+          ],
+          "mannwhitney_p": 0.049
+        },
+        "structural_virality_rec": {
+          "median_p1": 1.9636,
+          "median_p2": 2.0667,
+          "mean_p1": 2.0602,
+          "mean_p2": 2.0996,
+          "cliffs_delta_p2_vs_p1": 0.035,
+          "ci95": [
+            -0.003,
+            0.073
+          ],
+          "mannwhitney_p": 0.0985
+        }
+      },
+      "threads_with_comments": {
+        "size": {
+          "median_p1": 8.0,
+          "median_p2": 8.0,
+          "mean_p1": 18.5343,
+          "mean_p2": 19.1667,
+          "cliffs_delta_p2_vs_p1": 0.02,
+          "ci95": [
+            -0.02,
+            0.06
+          ],
+          "mannwhitney_p": 0.333
+        },
+        "n_top": {
+          "median_p1": 6.0,
+          "median_p2": 6.0,
+          "mean_p1": 11.9164,
+          "mean_p2": 12.0429,
+          "cliffs_delta_p2_vs_p1": 0.014,
+          "ci95": [
+            -0.029,
+            0.054
+          ],
+          "mannwhitney_p": 0.517
+        },
+        "n_replies": {
+          "median_p1": 1.0,
+          "median_p2": 2.0,
+          "mean_p1": 6.6178,
+          "mean_p2": 7.1238,
+          "cliffs_delta_p2_vs_p1": 0.04,
+          "ci95": [
+            0.002,
+            0.079
+          ],
+          "mannwhitney_p": 0.0505
+        },
+        "reply_ratio": {
+          "median_p1": 0.2,
+          "median_p2": 0.2258,
+          "mean_p1": 0.2265,
+          "mean_p2": 0.2423,
+          "cliffs_delta_p2_vs_p1": 0.042,
+          "ci95": [
+            0.002,
+            0.081
+          ],
+          "mannwhitney_p": 0.0408
+        },
+        "n_users": {
+          "median_p1": 7.0,
+          "median_p2": 8.0,
+          "mean_p1": 16.3239,
+          "mean_p2": 16.8602,
+          "cliffs_delta_p2_vs_p1": 0.016,
+          "ci95": [
+            -0.025,
+            0.056
+          ],
+          "mannwhitney_p": 0.436
+        },
+        "max_depth_2l": {
+          "median_p1": 2.0,
+          "median_p2": 2.0,
+          "mean_p1": 1.6188,
+          "mean_p2": 1.6543,
+          "cliffs_delta_p2_vs_p1": 0.035,
+          "ci95": [
+            0.002,
+            0.069
+          ],
+          "mannwhitney_p": 0.0436
+        },
+        "structural_virality_2l": {
+          "median_p1": 1.9444,
+          "median_p2": 2.0,
+          "mean_p1": 1.9474,
+          "mean_p2": 1.9801,
+          "cliffs_delta_p2_vs_p1": 0.036,
+          "ci95": [
+            -0.003,
+            0.075
+          ],
+          "mannwhitney_p": 0.0861
+        },
+        "max_depth_rec": {
+          "median_p1": 2.0,
+          "median_p2": 2.0,
+          "mean_p1": 2.2498,
+          "mean_p2": 2.3224,
+          "cliffs_delta_p2_vs_p1": 0.038,
+          "ci95": [
+            0.001,
+            0.076
+          ],
+          "mannwhitney_p": 0.0617
+        },
+        "mean_depth_rec": {
+          "median_p1": 1.2,
+          "median_p2": 1.25,
+          "mean_p1": 1.2985,
+          "mean_p2": 1.3171,
+          "cliffs_delta_p2_vs_p1": 0.041,
+          "ci95": [
+            0.002,
+            0.079
+          ],
+          "mannwhitney_p": 0.049
+        },
+        "structural_virality_rec": {
+          "median_p1": 1.9636,
+          "median_p2": 2.0667,
+          "mean_p1": 2.0602,
+          "mean_p2": 2.0996,
+          "cliffs_delta_p2_vs_p1": 0.035,
+          "ci95": [
+            -0.003,
+            0.073
+          ],
+          "mannwhitney_p": 0.0985
+        }
+      }
+    }
+  },
+  "users_across_periods": {
+    "users_p1": 7952,
+    "users_p2": 13834,
+    "users_both": 4421,
+    "share_of_all_users_in_both": 0.2546,
+    "share_of_p1_users_seen_in_p2": 0.556,
+    "share_of_p2_users_seen_in_p1": 0.3196,
+    "share_of_p2_comments_by_p1_users": 0.6753,
+    "share_of_all_comments_by_users_in_both": 0.706
+  },
+  "category_lift": {
+    "user_projection": {
+      "base_share": {
+        "giai-tri": 0.1493,
+        "kinh-doanh": 0.1986,
+        "phap-luat": 0.2738,
+        "the-gioi": 0.1116,
+        "thoi-su": 0.2667
+      },
+      "communities": [
+        {
+          "community": 0,
+          "users": 1771,
+          "comments": 18625,
+          "category_share": {
+            "phap-luat": 0.3823,
+            "giai-tri": 0.1921,
+            "thoi-su": 0.206,
+            "the-gioi": 0.0853,
+            "kinh-doanh": 0.1343
+          },
+          "lift": {
+            "phap-luat": 1.396,
+            "giai-tri": 1.286,
+            "thoi-su": 0.772,
+            "the-gioi": 0.764,
+            "kinh-doanh": 0.676
+          },
+          "top_category": "phap-luat",
+          "top_lift": 1.396
+        },
+        {
+          "community": 1,
+          "users": 842,
+          "comments": 8221,
+          "category_share": {
+            "the-gioi": 0.3122,
+            "kinh-doanh": 0.3091,
+            "giai-tri": 0.1287,
+            "thoi-su": 0.1338,
+            "phap-luat": 0.1162
+          },
+          "lift": {
+            "the-gioi": 2.798,
+            "kinh-doanh": 1.556,
+            "giai-tri": 0.862,
+            "thoi-su": 0.502,
+            "phap-luat": 0.424
+          },
+          "top_category": "the-gioi",
+          "top_lift": 2.798
+        },
+        {
+          "community": 2,
+          "users": 798,
+          "comments": 4979,
+          "category_share": {
+            "thoi-su": 0.3965,
+            "kinh-doanh": 0.2233,
+            "giai-tri": 0.1432,
+            "the-gioi": 0.0765,
+            "phap-luat": 0.1605
+          },
+          "lift": {
+            "thoi-su": 1.487,
+            "kinh-doanh": 1.125,
+            "giai-tri": 0.959,
+            "the-gioi": 0.686,
+            "phap-luat": 0.586
+          },
+          "top_category": "thoi-su",
+          "top_lift": 1.487
+        },
+        {
+          "community": 3,
+          "users": 606,
+          "comments": 3731,
+          "category_share": {
+            "thoi-su": 0.5189,
+            "kinh-doanh": 0.1573,
+            "giai-tri": 0.0914,
+            "phap-luat": 0.1672,
+            "the-gioi": 0.0651
+          },
+          "lift": {
+            "thoi-su": 1.946,
+            "kinh-doanh": 0.792,
+            "giai-tri": 0.612,
+            "phap-luat": 0.611,
+            "the-gioi": 0.584
+          },
+          "top_category": "thoi-su",
+          "top_lift": 1.946
+        },
+        {
+          "community": 4,
+          "users": 578,
+          "comments": 3082,
+          "category_share": {
+            "giai-tri": 0.2836,
+            "thoi-su": 0.2382,
+            "kinh-doanh": 0.1772,
+            "phap-luat": 0.23,
+            "the-gioi": 0.0711
+          },
+          "lift": {
+            "giai-tri": 1.899,
+            "thoi-su": 0.893,
+            "kinh-doanh": 0.892,
+            "phap-luat": 0.84,
+            "the-gioi": 0.637
+          },
+          "top_category": "giai-tri",
+          "top_lift": 1.899
+        },
+        {
+          "community": 5,
+          "users": 537,
+          "comments": 3127,
+          "category_share": {
+            "thoi-su": 0.4013,
+            "kinh-doanh": 0.1912,
+            "phap-luat": 0.2546,
+            "the-gioi": 0.078,
+            "giai-tri": 0.0748
+          },
+          "lift": {
+            "thoi-su": 1.505,
+            "kinh-doanh": 0.963,
+            "phap-luat": 0.93,
+            "the-gioi": 0.699,
+            "giai-tri": 0.501
+          },
+          "top_category": "thoi-su",
+          "top_lift": 1.505
+        },
+        {
+          "community": 6,
+          "users": 476,
+          "comments": 2200,
+          "category_share": {
+            "kinh-doanh": 0.3741,
+            "thoi-su": 0.3777,
+            "giai-tri": 0.1132,
+            "phap-luat": 0.1027,
+            "the-gioi": 0.0323
+          },
+          "lift": {
+            "kinh-doanh": 1.884,
+            "thoi-su": 1.416,
+            "giai-tri": 0.758,
+            "phap-luat": 0.375,
+            "the-gioi": 0.289
+          },
+          "top_category": "kinh-doanh",
+          "top_lift": 1.884
+        },
+        {
+          "community": 7,
+          "users": 371,
+          "comments": 3701,
+          "category_share": {
+            "phap-luat": 0.4293,
+            "the-gioi": 0.1005,
+            "giai-tri": 0.1273,
+            "thoi-su": 0.2132,
+            "kinh-doanh": 0.1297
+          },
+          "lift": {
+            "phap-luat": 1.568,
+            "the-gioi": 0.901,
+            "giai-tri": 0.852,
+            "thoi-su": 0.799,
+            "kinh-doanh": 0.653
+          },
+          "top_category": "phap-luat",
+          "top_lift": 1.568
+        }
+      ]
+    },
+    "reply_graph": {
+      "base_share": {
+        "giai-tri": 0.1526,
+        "kinh-doanh": 0.2036,
+        "phap-luat": 0.2665,
+        "the-gioi": 0.1166,
+        "thoi-su": 0.2607
+      },
+      "communities": [
+        {
+          "community": 0,
+          "users": 638,
+          "comments": 4490,
+          "category_share": {
+            "the-gioi": 0.2646,
+            "kinh-doanh": 0.257,
+            "thoi-su": 0.1967,
+            "giai-tri": 0.1045,
+            "phap-luat": 0.1773
+          },
+          "lift": {
+            "the-gioi": 2.269,
+            "kinh-doanh": 1.262,
+            "thoi-su": 0.754,
+            "giai-tri": 0.685,
+            "phap-luat": 0.665
+          },
+          "top_category": "the-gioi",
+          "top_lift": 2.269
+        },
+        {
+          "community": 1,
+          "users": 587,
+          "comments": 5019,
+          "category_share": {
+            "giai-tri": 0.2086,
+            "thoi-su": 0.2708,
+            "phap-luat": 0.2584,
+            "kinh-doanh": 0.1727,
+            "the-gioi": 0.0895
+          },
+          "lift": {
+            "giai-tri": 1.367,
+            "thoi-su": 1.039,
+            "phap-luat": 0.97,
+            "kinh-doanh": 0.848,
+            "the-gioi": 0.767
+          },
+          "top_category": "giai-tri",
+          "top_lift": 1.367
+        },
+        {
+          "community": 2,
+          "users": 550,
+          "comments": 3558,
+          "category_share": {
+            "thoi-su": 0.317,
+            "phap-luat": 0.2856,
+            "giai-tri": 0.1456,
+            "kinh-doanh": 0.1644,
+            "the-gioi": 0.0874
+          },
+          "lift": {
+            "thoi-su": 1.216,
+            "phap-luat": 1.071,
+            "giai-tri": 0.954,
+            "kinh-doanh": 0.807,
+            "the-gioi": 0.75
+          },
+          "top_category": "thoi-su",
+          "top_lift": 1.216
+        },
+        {
+          "community": 3,
+          "users": 520,
+          "comments": 3870,
+          "category_share": {
+            "phap-luat": 0.316,
+            "thoi-su": 0.2974,
+            "kinh-doanh": 0.1953,
+            "giai-tri": 0.1194,
+            "the-gioi": 0.0718
+          },
+          "lift": {
+            "phap-luat": 1.186,
+            "thoi-su": 1.141,
+            "kinh-doanh": 0.959,
+            "giai-tri": 0.782,
+            "the-gioi": 0.616
+          },
+          "top_category": "phap-luat",
+          "top_lift": 1.186
+        },
+        {
+          "community": 4,
+          "users": 446,
+          "comments": 2864,
+          "category_share": {
+            "the-gioi": 0.1281,
+            "thoi-su": 0.2696,
+            "phap-luat": 0.2664,
+            "giai-tri": 0.1466,
+            "kinh-doanh": 0.1892
+          },
+          "lift": {
+            "the-gioi": 1.099,
+            "thoi-su": 1.034,
+            "phap-luat": 1.0,
+            "giai-tri": 0.961,
+            "kinh-doanh": 0.929
+          },
+          "top_category": "the-gioi",
+          "top_lift": 1.099
+        },
+        {
+          "community": 5,
+          "users": 405,
+          "comments": 2316,
+          "category_share": {
+            "kinh-doanh": 0.2927,
+            "giai-tri": 0.1969,
+            "thoi-su": 0.2509,
+            "phap-luat": 0.1982,
+            "the-gioi": 0.0613
+          },
+          "lift": {
+            "kinh-doanh": 1.438,
+            "giai-tri": 1.29,
+            "thoi-su": 0.962,
+            "phap-luat": 0.744,
+            "the-gioi": 0.526
+          },
+          "top_category": "kinh-doanh",
+          "top_lift": 1.438
+        },
+        {
+          "community": 6,
+          "users": 373,
+          "comments": 2498,
+          "category_share": {
+            "giai-tri": 0.2046,
+            "thoi-su": 0.2982,
+            "phap-luat": 0.2406,
+            "kinh-doanh": 0.1741,
+            "the-gioi": 0.0825
+          },
+          "lift": {
+            "giai-tri": 1.341,
+            "thoi-su": 1.144,
+            "phap-luat": 0.903,
+            "kinh-doanh": 0.855,
+            "the-gioi": 0.707
+          },
+          "top_category": "giai-tri",
+          "top_lift": 1.341
+        },
+        {
+          "community": 7,
+          "users": 358,
+          "comments": 1850,
+          "category_share": {
+            "phap-luat": 0.2989,
+            "giai-tri": 0.1611,
+            "kinh-doanh": 0.2124,
+            "thoi-su": 0.2449,
+            "the-gioi": 0.0827
+          },
+          "lift": {
+            "phap-luat": 1.122,
+            "giai-tri": 1.056,
+            "kinh-doanh": 1.043,
+            "thoi-su": 0.939,
+            "the-gioi": 0.709
+          },
+          "top_category": "phap-luat",
+          "top_lift": 1.122
+        }
+      ]
+    }
+  },
+  "louvain_stability": {
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51
+    ],
+    "reply_graph_lcc": {
+      "nodes": 9280,
+      "edges": 22134,
+      "runs": [
+        {
+          "seed": 42,
+          "modularity": 0.4851,
+          "communities": 41,
+          "largest": 638,
+          "seconds": 2.5
+        },
+        {
+          "seed": 43,
+          "modularity": 0.4851,
+          "communities": 37,
+          "largest": 662,
+          "seconds": 3.2
+        },
+        {
+          "seed": 44,
+          "modularity": 0.4857,
+          "communities": 41,
+          "largest": 593,
+          "seconds": 2.7
+        },
+        {
+          "seed": 45,
+          "modularity": 0.4828,
+          "communities": 42,
+          "largest": 836,
+          "seconds": 3.1
+        },
+        {
+          "seed": 46,
+          "modularity": 0.4849,
+          "communities": 40,
+          "largest": 590,
+          "seconds": 3.1
+        },
+        {
+          "seed": 47,
+          "modularity": 0.486,
+          "communities": 37,
+          "largest": 603,
+          "seconds": 3.5
+        },
+        {
+          "seed": 48,
+          "modularity": 0.484,
+          "communities": 39,
+          "largest": 594,
+          "seconds": 2.9
+        },
+        {
+          "seed": 49,
+          "modularity": 0.4862,
+          "communities": 41,
+          "largest": 698,
+          "seconds": 3.0
+        },
+        {
+          "seed": 50,
+          "modularity": 0.4848,
+          "communities": 40,
+          "largest": 618,
+          "seconds": 2.8
+        },
+        {
+          "seed": 51,
+          "modularity": 0.4847,
+          "communities": 39,
+          "largest": 658,
+          "seconds": 3.3
+        }
+      ],
+      "modularity": {
+        "mean": 0.4849,
+        "sd": 0.001,
+        "min": 0.4828,
+        "max": 0.4862
+      },
+      "communities": {
+        "min": 37,
+        "max": 42,
+        "median": 40.0
+      },
+      "pairwise_nmi": {
+        "mean": 0.4477,
+        "min": 0.3948,
+        "max": 0.4902,
+        "pairs": 45
+      }
+    },
+    "user_projection": {
+      "nodes": 7259,
+      "edges": 908309,
+      "runs": [
+        {
+          "seed": 42,
+          "modularity": 0.2063,
+          "communities": 15,
+          "largest": 1771,
+          "seconds": 88.7
+        },
+        {
+          "seed": 43,
+          "modularity": 0.2089,
+          "communities": 13,
+          "largest": 1833,
+          "seconds": 150.7
+        },
+        {
+          "seed": 44,
+          "modularity": 0.2105,
+          "communities": 14,
+          "largest": 1657,
+          "seconds": 243.2
+        },
+        {
+          "seed": 45,
+          "modularity": 0.2099,
+          "communities": 15,
+          "largest": 1736,
+          "seconds": 438.3
+        },
+        {
+          "seed": 46,
+          "modularity": 0.209,
+          "communities": 15,
+          "largest": 1797,
+          "seconds": 246.6
+        },
+        {
+          "seed": 47,
+          "modularity": 0.2069,
+          "communities": 15,
+          "largest": 2094,
+          "seconds": 145.2
+        },
+        {
+          "seed": 48,
+          "modularity": 0.2084,
+          "communities": 14,
+          "largest": 2045,
+          "seconds": 141.2
+        },
+        {
+          "seed": 49,
+          "modularity": 0.2079,
+          "communities": 14,
+          "largest": 1933,
+          "seconds": 138.9
+        },
+        {
+          "seed": 50,
+          "modularity": 0.2087,
+          "communities": 16,
+          "largest": 1896,
+          "seconds": 163.3
+        },
+        {
+          "seed": 51,
+          "modularity": 0.2083,
+          "communities": 15,
+          "largest": 1912,
+          "seconds": 114.1
+        }
+      ],
+      "modularity": {
+        "mean": 0.2085,
+        "sd": 0.0013,
+        "min": 0.2063,
+        "max": 0.2105
+      },
+      "communities": {
+        "min": 13,
+        "max": 16,
+        "median": 15.0
+      },
+      "pairwise_nmi": {
+        "mean": 0.5241,
+        "min": 0.4452,
+        "max": 0.6047,
+        "pairs": 45
+      }
+    }
+  }
+}

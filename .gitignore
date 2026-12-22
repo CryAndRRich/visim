@@ -1,0 +1,12 @@
+secrets/
+tests/
+results/
+logs/
+data/raw/
+data/kaggle/
+*_vectors.npz
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.DS_Store

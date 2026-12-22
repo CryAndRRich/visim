@@ -1,0 +1,9 @@
+{
+  "embedder": "intfloat/multilingual-e5-base",
+  "articles": 4155,
+  "comments": 68945,
+  "early_k": 10,
+  "mean_cos_title": 0.8187,
+  "mean_cos_body": 0.8405,
+  "minutes": 5.7
+}

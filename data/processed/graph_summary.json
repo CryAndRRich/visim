@@ -1,0 +1,176 @@
+{
+  "bipartite": {
+    "users": 17365,
+    "articles": 3525,
+    "edges": 59960,
+    "user_degree_quantiles": {
+      "0.5": 1.0,
+      "0.9": 7.0,
+      "0.95": 11.0,
+      "0.99": 36.0
+    },
+    "user_degree_max": 460
+  },
+  "frequent": {
+    "rule": "top 5% by number of articles",
+    "min_articles": 11,
+    "users": 979,
+    "comment_share": 0.478
+  },
+  "projection": {
+    "min_articles": 2,
+    "nodes": 7259,
+    "edges": 908309,
+    "density": 0.03448
+  },
+  "louvain": {
+    "seed": 42,
+    "communities": 15,
+    "modularity": 0.2063,
+    "largest_sizes": [
+      1771,
+      842,
+      798,
+      606,
+      578,
+      537,
+      476,
+      371,
+      271,
+      218
+    ],
+    "communities_with_at_least_20_users": 15
+  },
+  "top_communities": [
+    {
+      "community": 0,
+      "users": 1771,
+      "comments": 18625,
+      "articles": 3002,
+      "category_share": {
+        "phap-luat": 0.382,
+        "thoi-su": 0.206,
+        "giai-tri": 0.192,
+        "kinh-doanh": 0.134,
+        "the-gioi": 0.085
+      }
+    },
+    {
+      "community": 1,
+      "users": 842,
+      "comments": 8221,
+      "articles": 1983,
+      "category_share": {
+        "the-gioi": 0.312,
+        "kinh-doanh": 0.309,
+        "thoi-su": 0.134,
+        "giai-tri": 0.129,
+        "phap-luat": 0.116
+      }
+    },
+    {
+      "community": 2,
+      "users": 798,
+      "comments": 4979,
+      "articles": 1533,
+      "category_share": {
+        "thoi-su": 0.396,
+        "kinh-doanh": 0.223,
+        "phap-luat": 0.16,
+        "giai-tri": 0.143,
+        "the-gioi": 0.077
+      }
+    },
+    {
+      "community": 3,
+      "users": 606,
+      "comments": 3731,
+      "articles": 1272,
+      "category_share": {
+        "thoi-su": 0.519,
+        "phap-luat": 0.167,
+        "kinh-doanh": 0.157,
+        "giai-tri": 0.091,
+        "the-gioi": 0.065
+      }
+    },
+    {
+      "community": 4,
+      "users": 578,
+      "comments": 3082,
+      "articles": 1129,
+      "category_share": {
+        "giai-tri": 0.284,
+        "thoi-su": 0.238,
+        "phap-luat": 0.23,
+        "kinh-doanh": 0.177,
+        "the-gioi": 0.071
+      }
+    },
+    {
+      "community": 5,
+      "users": 537,
+      "comments": 3127,
+      "articles": 1168,
+      "category_share": {
+        "thoi-su": 0.401,
+        "phap-luat": 0.255,
+        "kinh-doanh": 0.191,
+        "the-gioi": 0.078,
+        "giai-tri": 0.075
+      }
+    },
+    {
+      "community": 6,
+      "users": 476,
+      "comments": 2200,
+      "articles": 622,
+      "category_share": {
+        "thoi-su": 0.378,
+        "kinh-doanh": 0.374,
+        "giai-tri": 0.113,
+        "phap-luat": 0.103,
+        "the-gioi": 0.032
+      }
+    },
+    {
+      "community": 7,
+      "users": 371,
+      "comments": 3701,
+      "articles": 1314,
+      "category_share": {
+        "phap-luat": 0.429,
+        "thoi-su": 0.213,
+        "kinh-doanh": 0.13,
+        "giai-tri": 0.127,
+        "the-gioi": 0.101
+      }
+    },
+    {
+      "community": 8,
+      "users": 271,
+      "comments": 2922,
+      "articles": 1124,
+      "category_share": {
+        "kinh-doanh": 0.314,
+        "thoi-su": 0.254,
+        "phap-luat": 0.217,
+        "giai-tri": 0.14,
+        "the-gioi": 0.075
+      }
+    },
+    {
+      "community": 9,
+      "users": 218,
+      "comments": 1806,
+      "articles": 802,
+      "category_share": {
+        "thoi-su": 0.329,
+        "kinh-doanh": 0.288,
+        "phap-luat": 0.214,
+        "giai-tri": 0.094,
+        "the-gioi": 0.074
+      }
+    }
+  ]
+}

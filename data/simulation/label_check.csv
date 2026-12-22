@@ -1,0 +1,401 @@
+﻿id,text,sentiment,uncivil
+L0001,"Tôi không chê, nhưng bạn ấy có khả năng hùng biện tốt, tuổi trẻ học được khi nghe giảng, còn hơn cấm mặt vào màn hình lướt suốt ngày.",pos,0
+L0002,"Quy hoạch này là cần thiết để đáp ứng nhu cầu phát triển kinh tế, nhưng phải thực hiện cẩn thận.",pos,0
+L0003,Tôi cảm thấy hơi lo lắng về vấn đề xâm phạm quyền nhân thân của Nam Phương hoàng hậu. Mong rằng nhà sản xuất sẽ giải quyết vấn đề này một cách tốt nhất.,neg,0
+L0004,ủa là sao? nếu 2000kw/ tháng thì giảm sâu luôn chứ tăng gì? còn nếu 200kw/ tháng vẫn được giảm chứ tăng chỗ nào?,neg,0
+L0005,Tôi rất tin tưởng Phạm Vân Hà sẽ giành được vương miện. Cô ấy đã chuẩn bị kỹ lưỡng cho cuộc thi và có mục tiêu rõ ràng.,pos,0
+L0006,"Việc tạo ra khuôn mặt giống nhau quá mức là một xu hướng đáng lo ngại, đặc biệt trong một ngành công nghiệp giải trí cần sự sáng tạo và đa dạng.",neg,0
+L0007,Hành hung phụ nữ là HÈN,neg,0
+L0008,Tôi thấy rằng việc phân biệt đâu là thông tin hữu ích và đâu là chiêu trò là rất quan trọng.,neu,0
+L0009,"Rất đau lòng, hy vọng gia đình hai nạn nhân sớm vượt qua nỗi đau này.",neg,0
+L0010,"Xin hỏi : Cống ngăn triều chặn dòng nước triều lên, nên cư dân sau Cống hưởng lợi do giảm ngập, nhưng cư dân trước Cống ngăn triều có bị ảnh hưởng nước dâng quá mức gây ngập lụt không ?",neu,0
+L0011,Xấu quá,neg,0
+L0012,"Tên này mất nhân tính rồi, hết chữa được rồi...",neg,1
+L0013,Bạn ơi! Khu vực Q8 là thí dụ điển hình nè mưa lớn cả tiếng vẫn ko ngập _ nhưng gặp triều cường đạt đỉnh mà + mưa tầm 1/2 tiếng là ngập rồi!,neu,0
+L0014,Mong xử lý nghiêm cho nó vào trong đó suy nghĩ về những hành động côn đồ của chính nó. Tết này cho nó xa nhà.,neg,0
+L0015,"Rất tiếc cho gia đình hai nạn nhân, hy vọng họ sớm vượt qua nỗi đau này.",neg,0
+L0016,"Ngọ nói rằng vàng do nhân viên mang đến, liệu có phải là sự thật? Hay đây chỉ là cách anh ta che giấu nguồn gốc không rõ ràng của vàng?",neg,0
+L0017,@USER_a96df2e0888c : sai lầm chí mạng chỗ dùng tole lõi xốp mà ko dùng tôn thạch cao,neg,0
+L0018,"Lòng tham là con thú nguy hiểm, đã làm cho họ mất tất cả. Mình không thể tin nổi họ lại có thể làm những việc như vậy.",neg,0
+L0019,"Rất bất ngờ khi nghe nhạc AI có thể làm ra những bài hát giống người sáng tác. Tuy nhiên, liệu nó có thể tạo ra cảm xúc và ý nghĩa như con người?",neu,0
+L0020,Hy vọng rằng các nước lớn sẽ can thiệp và đưa ra các biện pháp cần thiết.,pos,0
+L0021,"Đây quả thật là một trường hợp bất ngờ. Nhưng theo tôi, việc này không nên kiện vợ cũ, mà nên tìm hiểu nguyên nhân để đảm bảo sự an toàn cho con.",neu,0
+L0022,Trong bài đã nói rõ; cũng như xe chạy bằng điện mà hiện giờ đang là trào lưu xanh đó thôi! B),neu,0
+L0023,Họ có tài ăn nói thuyết phục người khác mà. Rất nhiều video nói những thứ cơ bản thôi mà nghe nó mượt,neu,0
+L0024,"Tôi cũng đồng ý, cần tổ chức các cuộc họp để đảm bảo sự đồng thuận và phát huy tối đa ý kiến của người dân.",neu,0
+L0025,Tôi đồng ý. Cần có sự phối hợp giữa các cơ quan chức năng và người dân để đảm bảo an toàn cháy nổ.,neu,0
+L0026,Nhìn như hai chị em ấy nhỉ,neu,0
+L0027,"xem trailer thấy ko có cảm xúc gì hết, ko biết nội dung hay hay ko",neg,0
+L0028,"Nếu không có giải pháp cải thiện, tai nạn tương tự sẽ tiếp tục xảy ra. Cần có biện pháp mạnh mẽ hơn để bảo vệ người dân.",neg,0
+L0029,"@USER_9ec0c5b0ec43 : mọi người hãy đọc câu thần chú mỗi khi được chào mời đầu tư :""thà nuốt nước bọt còn hơn là nuốt nước mắt"".Đảm bảo rất khó bị lừa hehe! :')",neu,0
+L0030,"Trong trường hợp xấu nhất, họ đã có kế hoạch ứng phó và đội ngũ kỹ thuật sẽ được huấn luyện chuyên sâu.",neu,0
+L0031,Cần có quy định rõ ràng về việc bán vé trực tuyến để tránh tình trạng đẩy giá vé.,neu,0
+L0032,"Đọc tin thấy lo lắng, mình sẽ tìm cách mua vé qua hội nhóm mạng xã hội.",neg,0
+L0033,Về hiệu quả thực chiến thì vũ khí Nga hiệu suất cao nhất,neu,0
+L0034,Sự việc này thật kinh hoàng! Cần phải xử lý nghiêm minh với người phạm tội để bảo vệ quyền lợi của trẻ em.,neg,0
+L0035,"Ngoài việc xử lý vi phạm, cần có các chương trình giáo dục an toàn giao thông cho học sinh tiểu học.",neu,0
+L0036,Lại còn có súng trong nhà nữa sao.,neg,0
+L0037,"Châu Tấn không chỉ diễn xuất tốt, mà cô ấy còn rất biết cách chọn kịch bản phù hợp với mình. Mỗi vai diễn cô ấy tham gia đều để lại ấn tượng mạnh mẽ.",pos,0
+L0038,"Đó là bạn đang tìm kiếm một sát thủ 007 chứ ko phải một điệp viên 007, điệp viên cần sự thông minh và cách ứng phó xử lý tình huống, Điệp viên mà càng nổi bật như vạm vỡ, hào hoa phong nhã thì càng dễ bị chú ý thôi!",neu,0
+L0039,Hy vọng vụ việc này sẽ trở thành bài học cho cả hai bên và không lặp lại lần sau.,pos,0
+L0040,"UAV làm gì đủ khả năng bay xa thế, cháy do chập điện thôi",neu,0
+L0041,"Thật đáng tiếc, phải chăng gia đình và nhà trường cần thêm chú ý hơn đến an toàn thực phẩm của học sinh.",neg,0
+L0042,"Nam đã tự nhận mình mắc bệnh tâm thần, nhưng vẫn tiếp tục hành vi lừa đảo. Điều này thật đáng tiếc. Cần giáo dục rộng rãi hơn về sức khỏe tâm thần.",neg,0
+L0043,Ngày càng nhiều côn đồ nhỉ,neg,0
+L0044,Tôi hoàn toàn đồng ý. Tinh gọn phải đi kèm với việc cải tiến quy trình và công việc.,neu,0
+L0045,Đúng là kiểu Mỹ,neg,1
+L0046,"Mỹ Tâm đã có sự chuẩn bị kỹ lưỡng cho concert này, từ âm nhạc đến trang phục. Thật sự là một show diễn đáng nhớ.",pos,0
+L0047,"Series này được sản xuất bởi Amazon Prime, nên có thể còn có nhiều nội dung độc quyền khác đang chờ khán giả.",neu,0
+L0048,"Dù sao đi nữa, sức khỏe tinh thần cũng quan trọng không kém sức khỏe thể chất. Hy vọng cô ấy sẽ luôn giữ được tinh thần lạc quan.",pos,0
+L0049,"quan trọng là cđt có còn tiền để xử lý cho các hộ dân ko, bạn hiểu chứ",neu,0
+L0050,"Cần phải giữ nguyên bản án tử hình để răn đe, nhưng vẫn cần xem xét kỹ lưỡng.",neu,0
+L0051,"bạn nghĩ gì khi phán nhà đầu tư ko đóng góp gì cho thị trường, ko có họ sao các mã thanh khoản được... chính những nhà đầu tư ôm khư khư mới nguy hiểm vì mã ko có giao dịch thì ai còn ham đầu tư mua bán, mã nào càng ít giao dịch thì giá giao dịch càng khó phản ánh giá thật của mã. nên 1 mã đáng mua ko chỉ doanh nghiệp tốt, mà nó còn có tính thanh khoản cao, còn ko thì khó mà hấp dẫn. Cho nên mã nào càng hút nhà đầu tư ngắn hạn thì mã đó thường cũng hút nhà đầu tư dài hạn",neg,1
+L0052,"Các nạn nhân chắc chắn đang rất đau đớn và mất mát, hy vọng họ sẽ được hỗ trợ tinh thần và tài chính.",neg,0
+L0053,Tôi hy vọng dự án này sẽ góp phần giảm chênh lệch giàu nghèo trong thành phố.,pos,0
+L0054,Tôi hoàn toàn đồng ý. Chúng ta cần tìm cách kết hợp hiệu quả giữa AI và con người để phát triển ngành công nghiệp âm nhạc.,neu,0
+L0055,nể nhất người quay video. quả ném thìa khóa này hơi đắt à nha.,neg,0
+L0056,"Tôi hoàn toàn đồng ý. Luật pháp cần phải mạnh mẽ, nhưng cũng cần có các biện pháp giáo dục để ngăn chặn hành động này từ gốc rễ.",neu,0
+L0057,Ở đó mà họ không biết tính đến chuyện này.,neg,0
+L0058,chính xác,neu,0
+L0059,"Tôi đồng ý với bạn, những chi tiết nhỏ như vậy không quan trọng. Thay vào đó, chúng ta nên tập trung vào những thành tựu và giá trị họ mang lại cho xã hội.",pos,0
+L0060,Có thể con gái của bà đã chủ động gửi tin nhắn đó để lừa mẹ của mình. Cần điều tra rõ ràng hơn để tránh hiểu lầm.,neu,0
+L0061,Các nhà sản xuất cần phải có kế hoạch đào tạo diễn viên tốt hơn để họ có thể tạo ra sự khác biệt trong từng vai.,neg,0
+L0062,mua vào và bán ra chênh lệch 5tr lời.,neu,0
+L0063,"Cầu Crimea là một công trình kỹ thuật lớn, hy vọng công tác sửa chữa sẽ không ảnh hưởng đến hoạt động giao thông.",pos,0
+L0064,Tôi nghĩ các bạn học sinh nên đi xe đạp hoặc phương tiện công cộng để đảm bảo an toàn cho những người tham gia giao thông và tăng cường vận động.,neu,0
+L0065,Điều đó càng cho thấy cử tri Mỹ không đồng tình thế nào với chính sách dưới thời Trump,neu,0
+L0066,Tôi cũng mong vậy. Nhưng chúng ta cần có những kế hoạch dài hạn để đảm bảo hệ thống này không bị xuống cấp.,neu,0
+L0067,tên bệnh hoạn này cần phải trừng trị nặng.,neg,1
+L0068,"Đồng ý, nên có các chương trình hỗ trợ như đào tạo lại nhân viên, chuyển đổi mô hình kinh doanh để họ có thể tiếp tục hoạt động.",neu,0
+L0069,Đúng là ngân hàng cần cải thiện quy trình này. Khách hàng cần thông tin rõ ràng hơn.,neg,0
+L0070,tin bản đồ google thì chỉ có ra bờ sông thôi bạn :),neu,0
+L0071,"Công tác tuyên truyền về an toàn cho học sinh cần được tăng cường, đặc biệt là trong các khu vực có cây lá ngón mọc xen lẫn.",neu,0
+L0072,Thật là tinh tế.,pos,0
+L0073,Đây là cách làm ăn không thể chấp nhận. Cần giáo dục người dùng mạng xã hội hiểu rõ về các hành vi không phù hợp.,neg,0
+L0074,Nhiều người cứ vẽ một đường rồi bảo đáy rồi vào bắt thì dễ hố lắm.,neu,0
+L0075,"Và cần có sự tham gia của cộng đồng, không chỉ là chính quyền.",neu,0
+L0076,"Chúng ta đâu có công nghệ lõi nên phải chấp nhận làm thuê rồi học hỏi, dò dẫm từ từ và tích luỹ kinh nghiệm!",neu,0
+L0077,@USER_8955c0d7af85 : Tiền nào của đó.,neu,0
+L0078,"Việc thị trường dầu mỏ chuyển từ thiếu cung sang dư cung có thể tạo ra áp lực giảm giá, nhưng cũng đồng thời tạo ra cơ hội cho các nước xuất khẩu dầu tăng cường đầu tư vào các ngành khác",neu,0
+L0079,Mình nghĩ có thể thông qua giáo dục và tăng cường ý thức an toàn trực tuyến cho mọi người. Cơ quan chức năng cũng cần nâng cao sự nhận thức trong cộng đồng về những mối nguy hiểm này.,neu,0
+L0080,Lên gần 2 năm rồi còn đổ thừa là sao,neg,0
+L0081,"Tôi hiểu quan điểm của bạn, nhưng tôi tin rằng hòa bình và giải pháp hòa bình vẫn là mục tiêu tốt nhất.",neu,0
+L0082,Nếu bạn mà vô data center của các ngân hàng lớn của Mỹ cũng sẽ thấy raat nhiều thứ chạy trên máy hoặc hệ điều hành cũ kỹ. Cty lớn họ cũng ráng nâng cấp phần nổi chớ ko đủ khả năng nâng cấp toàn cty,neu,0
+L0083,Tại sao giới trẻ là nhất định phải biết hưởng thụ và chi tiền mạnh ở sự kiện này? Bộ cuộc đời ý nghĩa chỉ ở nhiêu đó thôi sao?,neg,0
+L0084,Trường hợp chết não thì xử lý thế nào nhỉ,neu,0
+L0085,@USER_2bf5416fc606 : Ai mà không biết cấm lâu rồi nhưng nhiều người vẫn sử dụng.,neg,0
+L0086,"Chắc là phải hay mới nhiều người hâm mộ vậy, nay tôi biết và hi vọng sẽ hâm mộ họ trong tương lai",pos,0
+L0087,"Đúng rồi, mình cũng có một số đồ dự phòng ở nhà, nhưng không quá nhiều.",neu,0
+L0088,"Bà này đã 70 tuổi sức khỏe vẫn còn quá mạnh, giận quá mất khôn thiếu suy nghĩ chém giết không thương tiếc, đúng là Già không bỏ nhỏ không tha. Quá xem thường pháp luật xem thường sinh mạng con người, cần xử nghiêm khắc trước pháp luật.",neg,0
+L0089,"Nhu cầu về nguồn nhân lực chất lượng cao ngày càng tăng, Việt Nam cần đầu tư mạnh vào giáo dục và đào tạo để đáp ứng nhu cầu này.",neu,0
+L0090,"Xem ra khách hàng đang rất tức giận, nhưng việc ném chìa khóa vào mặt chủ quán là một hành động quá mức và không thể chấp nhận được.",neg,0
+L0091,2 triệu mà cũng có người mua nhỉ.?,neg,0
+L0092,Điều quan trọng là giữa đất liền là Crimea của Nga vẫn thông thương. Xe lửa vẫn chạy đấy thôi.,neu,0
+L0093,"Lỗi của nhà sản xuất, họ cần chịu trách nhiệm về sự cố này.",neg,0
+L0094,Rươi ở đây có bán sấy khô không? Mình muốn mua về làm quà cho người thân ở xa.,neu,0
+L0095,"Tôi đồng ý với @, sự hợp tác của cả ba bên rất quan trọng. Ngoài ra, nên có kiểm tra định kỳ từ chính quyền.",neu,0
+L0096,Công nghệ AI phát triển quá nhanh nhưng gu thẩm mỹ và tính sáng tạo của người tạo prompt lại chưa theo kịp. Đến khi nào AI tạo ra được những gương mặt có hồn và thần thái riêng thì mới thực sự thay thế được diễn viên thật.,neg,0
+L0097,"Tôi đồng ý với đề xuất về tốc độ tối đa 90 km/h, nhưng cần xem xét lại tốc độ tối thiểu.",neu,0
+L0098,Hy vọng ngành công nghiệp phim ngắn AI sẽ tiếp tục phát triển và tạo ra nhiều tác phẩm hay.,pos,0
+L0099,Đau một lần rồi thôi bạn ạ. Giống như bến xe khách phải ra ngoại ô để giảm tải cho giao thông nội đô thì sân bay cũng vậy. Tạm thời chưa thay đổi toàn bộ đường bay thì làm trước một phần,neu,0
+L0100,Tui tưởng Châu Tinh Tinh thì chỉ mê phim hài thôi chứ :-),neu,0
+L0101,"Lo cho mâm cơm gia đình mình đầy đủ, lo cho vợ con mình sống không thiếu thốn, chứ hơi đâu lo cho người khác. Rách việc!",neg,0
+L0102,"Cứ cách một thời gian lại thấy Hà Nội có thêm con đường cắm biển cho phép trông giữ xe thu phí. Tình trạng chung là các điểm thu giữ xe này cho đỗ xe lên vỉa hè, chiếm không gian vỉa hè của người đi bộ. Chừng nào tình trạng này còn diễn ra thì động lực xây bãi đỗ ô tô càng ít đi. Chúng ta đang tự thảo hiệp với bản thân. Thực tế là người đi bộ hầu như không còn vỉa hè để mà đi, phải đi xuống lòng đường do việc lấn chiếm làm quán, bán hàng, điểm trông giữ xe... và rất nhiều vụ tai nạn xuất phát từ lý do này.",neg,0
+L0103,"Tôi không đồng ý. Với số ngày nghỉ vừa phải, nhân viên có thể cân bằng giữa công việc và cuộc sống gia đình, từ đó tăng năng suất.",neu,0
+L0104,Cô ấy đã tạo nên sự khác biệt với cách dẫn đa dạng và phù hợp với từng phần thi.,pos,0
+L0105,"Công nghệ AI giúp tạo ra nhạc mới nhưng nếu không minh bạch, nó sẽ gây ra nhiều vấn đề cho nghệ sĩ thực sự.",neg,0
+L0106,"Cảm ơn hành động đầy nhân văn của các anh! Việt Nam hiện có khoảng 14 triệu người mang gen bệnh tan máu bẩm sinh (Thalassemia), tương đương 14% dân số, nhưng nhận thức của người dân về căn bệnh này vẫn còn hạn chế. Mong Bộ Y tế đẩy mạnh tuyên truyền tại các trường THPT, đại học và các cơ quan đăng ký kết hôn. Chi phí làm điện di huyết sắc tố không quá cao (vài trăm nghìn đồng) không quá lớn so với những hệ lụy mà căn bệnh có thể gây ra nên cũng hi vọng các quý độc giả có thể chủ động xét nghiệm cho bản thân và các con để sớm hiện nguy cơ, có biện pháp phòng ngừa phù hợp.",pos,0
+L0107,"Darris-O'Connor có vẻ rất năng động và có sự hiểu biết rõ ràng về chính trị. Tuy nhiên, tôi lo ngại về việc liệu anh ấy có thể chịu được áp lực của công việc này hay không.",neu,0
+L0108,"làm như hàng Mỹ là tất cả đều xịn, mấy thứ thịt đông lạnh ở Mỹ rẻ rề về tới Việt Nam qua bao nhiêu khâu vẫn còn rẻ hơn thịt tươi, không sính gì cả mà tự người mua biết thứ gì mua Mỹ thứ gì mua hàng nội địa",neg,0
+L0109,Vụ án này thật đáng tiếc. Nhưng hy vọng Bảo sẽ nhận ra sự sai lầm của mình và được cơ hội cải tạo.,neg,0
+L0110,Tôi cũng đồng ý. Việc này cần sự phối hợp chặt chẽ giữa ACV và các hãng bay.,neu,0
+L0111,"Đúng, bảo dưỡng định kỳ rất quan trọng để duy trì hiệu quả của dự án.",neu,0
+L0112,10 năm mà nhìn như 25 năm.,neg,0
+L0113,"Nhìn xe ben dừng ở làn phải, thì tạm đoán là thanh niên thì phóng cũng hơi nhanh, xe ben thì lấn phải không nhìn, gây va chạm tạt trước đầu xe máy. Tui chỉ là phỏng đoán sau khi nhìn hình nha.",neu,0
+L0114,@USER_66f493d507bf : Tui cũng bị mời gọi hoài sao tui ko bị dụ được vậy? Tiền trong túi mình mà nó có thò tay vào lấy được đâu? sao ngoài kia còn rất rất nhiều người ko bị thao túng mà mình lại bị thao túng?,neg,0
+L0115,@USER_cd31bbc8435a : Vô vàn những giai điệu ca từ lãng mạn của mùa thu HN Không nơi nào khác có được,pos,0
+L0116,"@USER_800a67c517b1 : uhm lý thuyết suông? Mấy thanh niên cứ nghĩ mình tài giỏi nhất thế giới thôi. Vậy thì mấy cái trường đại học mở ngành quản trị kinh doanh nên dẹp cái khoa đó đi là vừa. Phải không? Tuyển dụng nhân viên quản lý cũng đừng yêu cầu có bằng quản trị kinh doanh, cứ bằng kỹ thuật mà làm tới?",neg,1
+L0117,Nghị quyết này cần phải minh bạch và công bằng để đảm bảo quyền lợi của người dân không bị vi phạm.,neu,0
+L0118,cứ như mấy phim hình sự hay xem nhỉ.,neu,0
+L0119,Giận gì mà bộc phát ghê vậy trời,neg,0
+L0120,"Nói rành mạch, nhớ siêu đẳng còn hơn máy tính chứ tâm thần gì.",neg,0
+L0121,"Các màn trình diễn sáng tạo quá ấn tượng, tôi chưa từng thấy chương trình nào hay như thế.",pos,0
+L0122,Việt Nam ta cần phải quy hoạch lại nhà cửa cho nó thẳng hàng lối. Đến cả mộ cũng lộn xộn mỗi chỗ quay một hướng. Cần có quy định rõ ràng và quy hoạch bài bản. Học tập các nước trên thế giới.,neg,0
+L0123,"Tại sao không đặt dấu hỏi vì sao giá vàng trong nước giảm không theo đà giảm thế giới? tại sao giá mua và bán chênh lệch 5 tr đồng 1 lượng = 3,7%?",neg,0
+L0124,Hy vọng gia đình Mr Pips sẽ có cách giải quyết hợp lý và xin lỗi công chúng.,neu,0
+L0125,"Hàng không Mỹ khoảng 3 năm gần đây quá nhiều vấn đề, có quá nhiều sự cố.",neg,0
+L0126,Cảm ơn bạn đã quan tâm. Mong mọi người sẽ tiếp tục theo dõi cô ấy trong tương lai.,pos,0
+L0127,Rất vui mừng vì có thêm những ngày nghỉ lễ tôn vinh sự nghiệp và văn hóa của dân tộc. Hy vọng đây là bước đầu tiên của nhiều cải tiến khác.,pos,0
+L0128,"Mình đọc mà cũng choáng luôn, gấp 4 lần được cấp phép. Hazzz",neg,0
+L0129,"Thực sự tôi cũng không hiểu. Đã chia tay mà vẫn đi tìm, chắc cũng có lý do riêng.",neu,0
+L0130,Yến Trang thật sự là một cô gái xinh đẹp và tài năng!,pos,0
+L0131,"@USER_ad7d8e0bd47b : @ lovemoneynguyen khi b có dư giã tziền để mua SH350 thì kg bao giờ nghĩ đến đi mấy loại xe b nêu ra. Quan trọng là cách chạy ra sao. Chi buồn cùng già đình,hai bạn còn quá trẻ :-/",neg,0
+L0132,"Họ nên tìm cách giảm bớt căng thẳng và tìm một giải pháp hòa bình thông qua đàm phán, thay vì dùng vũ lực. Đó là con đường duy nhất để hòa bình.",neu,0
+L0133,"Hy vọng dự án này sẽ giảm ngập hiệu quả, nhưng cần có kế hoạch bảo trì để duy trì hiệu quả.",pos,0
+L0134,"Những nam diễn viên doanh thu nghìn tỉ hiện nay như Steven Nguyễn, Tuấn Trần, Quang Tuấn đều có thời gian chật vật khi mới vào nghề chứ không phải một bước lên tiên. Họ phải nỗ lực không ngừng, cải thiện từng chút, chắt chiu từng cơ hội, tỏa sáng nhờ năng lực cộng một chút may mắn khi biết nắm bắt thời cơ. Các bạn diễn viên trẻ đang tìm cơ hội nghề nghiệp hãy nhìn thấu những nỗ lực vô hình của họ mà cố gắng noi theo, thay vì bất mãn vì không được chọn khi casting rồi bảo họ ăn may hay đi lên nhờ mối quan hệ này kia.",pos,0
+L0135,"Đợt này truy quét sạch sẽ mấy anh giang hồ mạng, mấy a được nghỉ ngơi sớm rồi.",pos,1
+L0136,@USER_cb0fd1dafa31 : Dù vậy cũng không thể dung túng cho hành vi lừa đảo được nhé,neg,0
+L0137,Thấy sập cái cầu gì vượt biển nhãn tiền khỏi phải đoán thôi bạn.,neg,0
+L0138,"Mấy người như vậy đảm bảo không bao giờ động đến sách báo, thích lướt video nghe lời chém gió trên mạng mà ko biết chắt lọc,",neg,1
+L0139,"Boy 10 điểm, nếu được cái miệng rộng chút nữa gương mặt 10 điểm",pos,0
+L0140,"Tổng thống Trump cần cân nhắc kỹ lưỡng trước khi đưa ra quyết định. Việc triển khai E-4B cho thấy họ đang sẵn sàng cho một cuộc xung đột, điều này không tốt cho hòa bình.",neg,0
+L0141,"Đã mua vé từ lâu, chỉ mong concert diễn ra không gặp sự cố nào, hy vọng BigBang sẽ biểu diễn hết mình.",pos,0
+L0142,"Muốn được sống thì đừng làm điều ác, mà đã ác thì phải chết.",neg,0
+L0143,"Đúng rồi, cần có một nhóm đánh giá độc lập để đảm bảo rằng hệ thống mới có thể hoạt động tốt.",neu,0
+L0144,Mỹ chuẩn bị tăng tiền lời. Dòng tiền chải sang đô la Mỹ.,neu,0
+L0145,"xét về vẻ đẹp của một hoa hậu, với tôi chưa ai qua được Nguyễn Thị Huyền.",pos,0
+L0146,Dừng tuyển sinh hoặc giảm chỉ tiêu vậy con bạn học ở đâu nếu bạn đang ở khu vực đó? Cả nghìn học sinh chứ không phải 1 vài học sinh mà nói dừng nhé.,neg,0
+L0147,Làm sao để biết liệu thông tin trên VNeID có chính xác không?,neu,0
+L0148,Vậy hay bạn nói giúp mấy hãng uy tín giảm giá mạnh để phù hợp với đại gia số ...lãi thì bán nhiều sẽ lãi thôi,neg,1
+L0149,"Mình rất may mắn khi thấy sao băng, cảm giác nhìn thấy những vệt sáng lóe lên trên bầu trời thật tuyệt.",pos,0
+L0150,"Tôi là ng có thu nhập, tôi sẵn sàng bỏ 5tr đi xem concert để được thăng hoa với âm nhạc chứ bảo tôi đi chơi thể thao thì không bao giờ, đơn giản tôi thấy mệt người tốn sức ko giúp gì cho cảm xúc của tôi cả :)",pos,0
+L0151,vẫn cảm thấy mình xứng đáng được khoan hồng hay sao? vô liêm sĩ thế,neg,1
+L0152,Thật khó tin là hai người lớn tuổi này không biết nguồn gốc của tiền của con trai. Họ nên tự trách mình vì đã không quan tâm hoặc kiểm soát tài sản của con mình.,neg,0
+L0153,"Đề nghị tập trung vào việc giáo dục và cải tạo, không nên áp dụng hình phạt cao nhất.",neu,0
+L0154,"Nếu muốn nhập khẩu nhiều mặt hàng Mỹ, cần có chính sách hỗ trợ để cạnh tranh công bằng. Chứ cứ để như này thì khó lắm.",neg,0
+L0155,"Bị chạm nhầm vào vai thôi mà ""mất ngủ, hồi hộp, né tránh (...) và không dám ở một mình do hoảng sợ"", 2 lần đi khám thì nên xem lại tâm lý và thần kinh. Nhạy cảm yếu ớt vậy mà lúc đi kiện (cũng 2 lần) lại có vẻ hăng.",neg,1
+L0156,"Toàn là xâm trổ đầy mình, nhìn thật chướng mắt!",neg,1
+L0157,"@USER_15ad6054124f : Nhan xet qua dung,",neu,0
+L0158,chả có lý do nào để giảm án !,neg,0
+L0159,Cái khó và mất thời gian nhất là sạch nợ thuế B),neu,0
+L0160,"Tóc Tiên đã thể hiện tốt, nhưng có lẽ ban giám khảo đã đánh giá cao yếu tố âm nhạc hơn là nghệ thuật biểu diễn.",neu,0
+L0161,"Dịch vụ này có thể thu hút thêm lượng vàng lưu thông trên thị trường, giảm áp lực lên giá.",neu,0
+L0162,Mình đã đoán đúng.,neu,0
+L0163,Hay UF0,neu,0
+L0164,rất nhiều gia đình vỡ nợ về tụi này rồi..,neg,0
+L0165,Qua đi cao tốc Pháp Vân nhìn thấy gần quá.,neu,0
+L0166,"Với tôi, thà bỏ số tiền với thời gian như này để đi du lịch có nhiều trải nghiệm hơn. Không thần tượng ai.",neu,0
+L0167,Bạn nào có máu nóng thì đừng tiếp xúc với trẻ nhỏ nhé!,neu,0
+L0168,Tôi đồng ý với ý kiến của Jlo Trần. Nhà đầu tư cần hiểu rõ về nguồn gốc tiền của họ để tránh rủi ro.,neu,0
+L0169,"Tôi hy vọng sau khi cải tạo, sân Thống Nhất sẽ không chỉ là nơi tổ chức các trận đấu bóng đá mà còn là địa điểm du lịch hấp dẫn.",pos,0
+L0170,"Vì họ đi lừa người khác nên mới có được khối tài sản ấy. Nhưng lưới trời lồng lộng, tuy thưa mà khó thoát. Sớm muộn gì cũng phải trả giá cho những gì mình đã gây ra.",neg,0
+L0171,"Cải tạo sân Thống Nhất chắc chắn sẽ giúp TP HCM nâng cao chất lượng các giải đấu. Tuy nhiên, cần lưu ý về vấn đề an toàn cho khán giả.",pos,0
+L0172,"Đúng rồi bạn. Rảnh tới mức muốn quản tiền của người khác, muốn người khác phải xài tiền theo ý mình luôn. Quá rảnh!",neg,1
+L0173,@USER_b1ee448d0bdb : nhầm to đấy. ông là đầu tàu định hướng và cách kiến trúc vận hành đấy chứ ko phải chỉ trên danh nghĩa. cũng như cách ông quyết định đầu từ vào CUDA năm 2006 mãi cho đến khi AI bùng nổ nó mới chiếm giữ thế độc tôn mà VGA hãng khác ko bắt kịp.,neu,0
+L0174,"Để mặc áo ngực 50 triệu USD vào, mình chắc chắn sẽ tự tin hơn rất nhiều. Kylie Jenner quả thật biết cách tạo hiệu ứng!",pos,0
+L0175,"Khi đối mặt cái chết thì kẻ hung bạo, tàn ác thì cũng phải sợ.",neg,0
+L0176,"Hơn 13 năm mua nhà nhưng không được công nhận quyền sở hữu, người dân thực sự bị tổn thương.",neg,0
+L0177,"Vậy thì tốt quá, mong rằng họ sẽ nhanh chóng khắc phục được sự cố này.",pos,0
+L0178,"Dự án này có thể giúp cải thiện giao thông một phần, nhưng cần có giải pháp dài hạn để giải quyết vấn đề này.",neu,0
+L0179,Tất cả phụ thuộc vào độ cao và ánh sáng phát ra.,neu,0
+L0180,"@USER_7d9a2d2a9dc2 : Đúng là thêm lựa chọn thì người tiêu dùng được lợi. Nhưng vấn đề không chỉ là ai có tiền thì mua hàng đắt, ai ít tiền thì mua hàng rẻ, mà là mức giá chênh lệch có tương xứng với chất lượng và giá trị nhận được hay không. Người mua nào cũng muốn tiêu tiền đáng đồng tiền bát gạo",neu,0
+L0181,THU 1 lần thì liên quan gì việc tái đầu tư vậy ạ..thu nhiều lần hay 1 lần thì ko phải là tiền hay gì ạ..,neg,0
+L0182,Tô phở và bún bò vẫn tăng giá,neg,0
+L0183,"Tôi cũng thấy vậy, mình dùng nhiều điện nên tiền điện vẫn không giảm bao nhiêu.",neg,0
+L0184,Vậy là cũng đi lừa .. nhưng Ko tham chắc sẽ thoát bạn ha,neg,0
+L0185,"Tôi đồng ý với các chuyên gia, việc giảm giá điện và thuế xăng sẽ giúp giảm chi phí sản xuất, nhưng còn nhiều thách thức khác cần giải quyết.",neu,0
+L0186,Sự thay đổi này có thể tạo ra nhiều cơ hội và thách thức. Hy vọng Kress sẽ thể hiện tốt vai trò của mình.,pos,0
+L0187,vàng có giảm ko,neu,0
+L0188,"Mình đồng ý với. Tòa án đã cân nhắc kỹ và đưa ra phán quyết chính xác, nhưng vẫn cần xem xét thêm về bồi thường tinh thần.",neu,0
+L0189,"Quan trọng là tuyên truyền cho người dân biết, nguyên nhân gây nổ khí ga, cách xử lý khi phát hiện khí ga bị rò rỉ, nhất là các cơ sở sang chiết, buôn bán. Tại các cơ sở sang chiết, buôn bán, tại các quán ăn có dùng ga nấu ăn, cần treo biển cách xử lí khi có rò rỉ khí ga, để nhân viên, khách hàng biết mà xử lí khi có rủi ro xảy ra.",neu,0
+L0190,"Ban nhớ có người nhận định ""cố tình bỏ lọt vì biết nó rơi xuống đât"" không ? sau đó vài tháng công bố thì như cái rổ luôn",neg,0
+L0191,"Thiết nghĩ lãnh đạo TPHCM nên đầu tư chỉnh trang, nâng cấp SVĐ Thống Nhất thành một phiên bản All New ( hoàn toàn mới) cao cấp hơn xứng đáng dành cho nhân dân TPHCM bao năm qua thiệt thòi về nhiều mặt so với SVĐ Mỹ Đình. Sức chứa phải là 20.000 chổ ngồi như thiết kế ban đầu. Tất cả các khán đài đều phải được lắp mái che hiện đại có thể kéo ra vào tự động. Lắp mới toàn bộ ghế da nệm cho tất cả khán đài ( thay cho các ghế nhựa cứng hiện nay. Lắp đặt màn hình Led lớn hơn hiện đại hơn, hệ thống âm thanh hiện đại. Nâng cấp, xây mới thêm các khu nhà vệ sinh hiện đại như trong siêu thị Nhật Aeon. Khu vực bán hàng lưu niệm cho các cổ động viên , phòng trưng bày lịch sử, quá trình xây dựng, hoạt động của SVĐ Thống Nhất. Phòng thay đồ hiện đại cho 2 đội bóng. Các phòng chức năng khác....",neu,0
+L0192,"Khi các nhà đầu tư lớn đồng loạt rút tiền, nhà đầu tư nhỏ lẻ có dễ rơi vào tâm lý hoảng loạn, bán tháo theo không?",neu,0
+L0193,Nếu mọi thứ đều tốt ngừoi ta tự khắc chuyển. Làm gì cũng cần phải phù hợp thực tế,neu,0
+L0194,Mấy ai được JH ôm eo cũng như được ôm eo JH.,neu,0
+L0195,"Tôi năm này 38t, mỗi lần giá xăng tăng là mọi thứ tăng từ bát phở, thịt..Nhưng khi xăng giảm thấy ít mặt hàng giảm. Không biết lần này có giảm dc k",neg,0
+L0196,Mãi mới thấy 1 bình luận tính đúng,pos,0
+L0197,Mỗi đêm diễn của BigBang chắc chắn sẽ là một trải nghiệm khó quên. Đúng là không dễ để có được vé.,pos,0
+L0198,"Huang vẫn có thể quay lại, nhưng điều quan trọng là Nvidia phải duy trì được sự ổn định và phát triển.",neu,0
+L0199,"Đọc bài này thật buồn, hy vọng Nam sẽ tìm được hướng đi đúng đắn trong tương lai. Cần giáo dục rộng rãi hơn về sức khỏe tâm thần.",neg,0
+L0200,Hy vọng cơ quan chức năng sẽ tiếp tục theo dõi vụ việc và cập nhật thông tin cho người dân.,pos,0
+L0201,Trên FB thấy nói lảm nhảm là mình next ngay,neg,0
+L0202,Mẹ vợ cần phải mạnh mẽ và tự bảo vệ mình. Con rể hành động không đúng mực và cần phải chịu trách nhiệm.,neg,0
+L0203,"Đồng ý, biển báo sẽ giúp giảm thiểu nguy cơ tai nạn.",neu,0
+L0204,"Self-portrait without a Beard không chỉ là bức chân dung tự họa, mà còn là biểu hiện mạnh mẽ về sự tự tin và tự nhận thức của Van Gogh.",pos,0
+L0205,Nguyễn Đức Anh đã gây ra thảm kịch và không xứng đáng với sự tha thứ. Hình phạt thích đáng vẫn phải là tử hình.,neg,0
+L0206,Hy vọng thông tin về thời gian đóng đập sẽ được thông báo sớm hơn để mọi người có kế hoạch.,neu,0
+L0207,nhìn hai gò má HH này... đẹp!,pos,0
+L0208,"Việc trồng keo, bạch đàn có thể giúp cải thiện kinh tế, nhưng cần tìm ra phương án đồng bộ để bảo vệ rừng lim.",neu,0
+L0209,"Fan Việt quả thật đáng ngưỡng mộ, họ luôn thể hiện sự ủng hộ và tình yêu một cách trung thành.",pos,0
+L0210,Họ đã quá tin tưởng vào Tổng thống mà bỏ quên lợi ích lâu dài của công ty.,neg,0
+L0211,"Trường hợp 03,06 ngoài môn bài ra còn tiền phạt không nộp tờ khai. Sao không xoá luôn tiền này chứ tiền phạt môn bài còn không có thì làm sao có mà nộp phạt tờ khai.",neg,0
+L0212,Đơn vị nào cần tổ chức thì phải tự dựng sân khấu. Xong thì giải tán dọn dẹp là nhanh nhất,neu,0
+L0213,"Thị trường dầu mỏ đang biến động mạnh, nhưng các nhà phân tích cần phải xem xét nhiều yếu tố hơn chỉ là cung và cầu",neu,0
+L0214,Thủ tục pháp lý và thủ tục đầu tư là những rào cản lớn. Thành phố cần có chính sách cải cách để thu hút đầu tư nhanh chóng.,neg,0
+L0215,"Điều này cũng chứng tỏ sự tiến bộ trong xã hội, khi phụ nữ có thể theo đuổi sự nghiệp và kết hôn muộn hơn.",pos,0
+L0216,"Các cơ quan chức năng có xác định được các ""bị hại"" không và việc giải quyết các quyền lợi cho họ sẽ được thực hiện như thế nào ạ?",neu,0
+L0217,"Công nghệ và kỹ thuật canh tác hiện đại có thể giúp hạ giá thành sản xuất, từ đó giảm giá bán cho người tiêu dùng.",neu,0
+L0218,"Theo bạn, vì sao ngày càng nhiều đàn ông lấy vợ hơn tuổi.",neu,0
+L0219,Robert mà bạn còn chê ẻo lả chắc phải cho 1 nam diễn viên châu Á nào đó làm nhân vật chính mới vừa lòng bạn,neg,1
+L0220,"Điều tuyệt vời là khí chất, đứng bắt tay với tổng thống vẫn thẳng người bắt 1 tay, không hề cúi đầu.",pos,0
+L0221,Nếu tình trạng vàng khan hiếm trên thế giới thì việt nam chúng ta sẽ cung ứng 2500 tấn không phải lo. xD,neu,0
+L0222,"Cô ấy đã may mắn thoát khỏi nguy hiểm. Hy vọng cảnh giác hơn, không để kẻ xấu lợi dụng.",pos,0
+L0223,"Tâm thần mà biết rửa tiền! Tâm thần mà mê gái đẹp xe sang, tâm thần mà biết chia tiền đi giấu!",neg,1
+L0224,"Đúng, nhưng cũng cần xem xét lại quy trình quản lý dự án để đảm bảo an toàn.",neu,0
+L0225,Tết ta mà nghỉ được thêm 2 ngày nữa thì vừa đẹp,neu,0
+L0226,"Nhờ có họ giá thành mới rẻ, chứ hàng nhật nho mẫu đơn á ai mà ăn nổi",neu,0
+L0227,FA cần xác định rõ những lợi ích mà việc đầu tư vào công nghệ mới sẽ mang lại và thông báo cho công chúng biết.,neu,0
+L0228,"Chờ lâu lắm rổi, cuối cùng ngày này đã tới :')",pos,0
+L0229,Giờ thì cả nhà cùng đoàn tụ trong nhà tù. Thật đáng đời.,neg,1
+L0230,"Còn một chú nữa, ra đầu thú đi cho các anh đỡ vất vả.",neu,0
+L0231,Hy vọng Yến Trang sẽ tiếp tục duy trì phong cách trang điểm tự nhiên và làm gương cho nhiều người.,pos,0
+L0232,"Đúng vậy, hỏa hoạn đã làm tăng thêm sự lo lắng và bất an. Chúng ta cần có biện pháp bảo vệ dân thường.",neg,0
+L0233,"Các ông, các bà khó ngủ dậy sớm tập thể dục, đạp xe/chạy bộ thích đường bằng phẳng, rộng thoáng, đặc biệt thích dàn hàng ngang ra để buôn dưa lê. Nhiều tai nạn chết người rồi.",neg,1
+L0234,"Tôi đồng ý với việc tăng số ngày nghỉ lễ, nhưng cần xem xét kỹ về việc sắp xếp lịch làm việc để đảm bảo hiệu suất. Có giải pháp linh hoạt sẽ giúp cân đối giữa thời gian nghỉ ngơi và công việc.",neu,0
+L0235,Hy vọng dự án này sẽ không làm mất đi cảnh quan thiên nhiên của thành phố.,neu,0
+L0236,Hy vọng dự án này sẽ được triển khai một cách có kế hoạch và hiệu quả.,pos,0
+L0237,"Đừng trách nạn nhân, họ là con người, là con người thì có lòng tham là đương nhiên, nhưng họ là người bị hại, bị lừa tiền. Còn những kẻ bày ra trò lừa này mới là những kẻ phạm pháp. Đừng nhập nhèm khái niệm, phạm pháp là phạm pháp, đừng đổ lỗi do nạn nhân tham nên mới bị lừa, nếu k có những kẻ này bày ra trò lừa thì làm sao họ bị hại????",neg,0
+L0238,"Nên bổ sung ngày 20/11, người lớn cũng nên được nghỉ để tri ân thầy cô",neu,0
+L0239,Khả năng là có thai nên chưa chấp hành án đó bạn.,neu,0
+L0240,"Mình thấy Lisa đã thay đổi hình ảnh của mình một cách ngoạn mục, nhưng hy vọng cô ấy vẫn sẽ giữ được sự tươi mới và không làm người hâm mộ thất vọng. Một số trang phục có thể bị coi là không phù hợp.",neu,0
+L0241,4 lần tử còn không hết tội chứ ở đó mà giảm án,neg,0
+L0242,"nợ thuế phải dễ thanh toán như trả tiền điện thoại thì mới ok, còn làm khó không cho xuất cảnh thì phải xem xét lại.",neg,0
+L0243,"Fan Việt đã chuẩn bị rất kỹ lưỡng, họ xứng đáng được gặp mặt thần tượng của mình.",pos,0
+L0244,"Tôi đồng ý, việc đào tạo từ nhỏ là một phần của mô hình Kpop. Tuy nhiên, sự thành công của các idol cũng cần sự năng động và sáng tạo trong cách thức hoạt động.",neu,0
+L0245,66 tuổi còn ham hố yêu đương ? haha,neg,1
+L0246,"Tên này đâm chị chủ quán cà phê đến chết với 31 vết đâm, ra tay tàn độc với đồng loại không bằng cầm thú.",neg,1
+L0247,"Công trình ngăn triều cường này, tôi tin sẽ giải quyết được việc ngập. Việc tiêu thoát nước ở ta từ trước đến nay, chủ yếu đều là theo thuận nhiên: Nước mưa, nước sinh hoạt chảy ra kênh mương, rồi chảy ra sông, ra biển. Khi triều cường lên, nước biển chảy vào sông, cộng với nước nguồn của sông, rồi chảy ngược vào kênh, mương, cộng với nước thải sinh hoạt (và nước mưa, nếu mưa), nếu nơi trũng sẽ sinh ra ngập",pos,0
+L0248,"Thứ 1 khí thải CO2 không phải lo vì đã có cây xanh hút Thứ 2, các khí độc hại làm ra nhựa cả đống mới là kinh khủng. Thứ 3 thức ăn rau cỏ cây cối cũng tạo mà methane mà nhỉ? Chả lẽ nhân loại phải nhịn ăn và tiêu diệt thực vật lẫn động vật? Thứ 4, nước làm giấy thì lọc đi là xài lại được có gì mà kêu?",neg,0
+L0249,"Tại tòa, Bảo nhận tội, bày tỏ hối hận và xin giảm nhẹ hình phạt để sớm về chăm sóc con nhỏ.",neu,0
+L0250,"Tôi rất mừng vì điều này, hy vọng sẽ giúp đỡ nhiều sinh viên nghèo hơn.",pos,0
+L0251,"Chắc chắn, Trump đang muốn làm lớn chuyện để gây áp lực lên Iran, nhưng điều này cũng có thể gây ra rắc rối không cần thiết. Hy vọng tình hình sẽ ổn định.",neg,0
+L0252,"Vợ tôi ngày nào cũng ôm MXH, ticktoc ...các kiểu, nhưng khi hỏi con mình đi được xe gì thì không biết, hàng ngày hàng giờ trên mạng, trên báo , đều có những người giải thích, công an còn làm cả video giải thích hướng dẫn mà không ai chịu đọc, chịu nghe...xe tôi mới bị 1 cháu lớp 10 húc ngang bay cả biển số, vỡ cả kính lái...lên báo thì toàn thấy ai cũng vào ý kiến, đề nghị các kiểu nhưng luật có rồi mà có chịu tìm hiểu đâu.",neg,0
+L0253,Thôi thì ai có tiền thì cứ xõa thôi. Tôi chỉ thích mấy nhóm nữ thôi.,neu,0
+L0254,"Tôi nghĩ chuyện này quan trọng nhất là thái độ của người chồng. 5 triệu không phải quá nhiều hay quá ít, còn tùy thu nhập và số người trong nhà. Quan trọng là mức đóng góp phải công bằng, phù hợp khả năng chứ không nên áp đặt.",neu,0
+L0255,Thị trường như 1 năm qua thì chuyên nghiệp cũng không giải quyết được vấn đề gì cả.,neg,0
+L0256,"Việc này rất quan trọng, nhưng cần có lộ trình rõ ràng để người lao động hiểu và nắm bắt được quyền lợi mới này.",neu,0
+L0257,Đi tù và phải bồi thường nữa .Khổ,neg,0
+L0258,"Việc thêm ngày 27/7 vào lịch nghỉ lễ thật sự quan trọng. Tuy nhiên, cần phải có biện pháp thực thi cụ thể để đảm bảo nó thực sự có hiệu quả.",neu,0
+L0259,"@USER_82ab24bc0893 : Bạn nghĩ như thế chứng tỏ bạn yêu ai thì chỉ dựa trên ngoại hình và tuổi tác của họ, cái đập vào mắt bạn là có đẹp và trẻ hay không chứ không phải vì người ta giỏi, tâm lý.. hay không. Tỷ phú khi yêu thì quan trọng nhất là đồng điệu tâm hồn, kế đến mới là những yếu tố khác, bởi vậy người ta là tỷ phú.",neg,1
+L0260,"Ngoài ra, cần có sự tham gia của cộng đồng để giám sát quá trình này.",neu,0
+L0261,"@USER_6e9c9aab0a5e : He he...ai cũng khôn, chỉ là hên xui...",neu,0
+L0262,Quan trọng nhất là phải đảm bảo an toàn cho hành khách. Cần có biện pháp ngăn chặn tình trạng này trong tương lai.,neu,0
+L0263,"Mr Pips đã gây ra hậu quả lớn cho nhiều người, hy vọng rằng sau khi bị xử lý, anh ấy sẽ nhận ra hành vi lừa đảo của mình và tìm hướng đi đúng đắn.",neg,0
+L0264,Vẫn đang ở mức cao.,neu,0
+L0265,"Nhìn cô ấy lúc nào củng nở 1 nụ cười, nhưng trong lòng đang dậy sóng.",neg,0
+L0266,"Nhìn từ góc độ dài hạn, scandal này có thể sẽ khiến Nvidia mất đi vị thế dẫn đầu trong một thời gian dài. Nhưng nói chung, ai cũng có lúc sai lầm, hy vọng Nvidia sẽ vượt qua khó khăn này.",neu,0
+L0267,"Dạ con cảm ơn các bác , với xem xét thông qua luật nghỉ làm ngày thứ 7 với ạ,các nước khác họ không có đi làm ngày thứ 7",pos,0
+L0268,Tôi cũng tin như vậy. Việc này không chỉ giúp tiết kiệm tiền mà còn bảo vệ môi trường.,pos,0
+L0269,"Cần tăng cường giáo dục pháp luật cho thanh thiếu niên, đặc biệt là về an toàn giao thông. Mất một người không thể bù đắp được.",neg,0
+L0270,Một chiếc router ở vùng hẻo lánh lại có thể khiến 17/22 trung tâm kiểm soát không lưu bị gián đoạn. Liệu quy trình kiểm thử và giám sát thiết bị mới trước khi kết nối vào hệ thống trọng yếu của FAA đã có lỗ hổng ở đâu?,neg,0
+L0271,"Chắc chắn, nhưng nếu Nvidia không thể duy trì vị thế độc quyền, họ sẽ phải đối mặt với thách thức lớn về cạnh tranh. Đây có thể là lúc họ cần mở cửa thị trường hơn.",neu,0
+L0272,"Hàng Mỹ thì không lo ngại về chất lượng hay sự an toàn. Nông sản Mỹ thì đó là bài toán chia thị phần, chứ không cạnh tranh trực tiếp với nông sản Việt, bởi không có sản phẩm nhập từ Mỹ tương tự với sản phẩm Việt Nam cả (đậu nành và bắp thì không nói). Thịt bò Mỹ cũng vậy, nếu không phải vì mềm con tôi dễ ăn thì tôi vẫn thích thịt bò Việt hơn, nhưng nấu mì gói cho con thì tôi vẫn phải dùng thịt bò Việt.",neu,0
+L0273,"Các nước ĐNA đang phát triển kinh tế nhanh, kéo theo nhu cầu điện cho sản xuất và sinh hoạt ngày càng lớn. Đây là cơ hội để những doanh nghiệp có năng lực phát triển năng lượng tái tạo mở rộng đầu tư. Mong DN Việt tận dụng tốt giai đoạn này.",pos,0
+L0274,"Tôi cũng nghĩ điểm thú vị nằm ở khả năng biến hóa của Robert Pattinson. James Bond không nhất thiết phải là một hình mẫu cơ bắp, hào hoa theo lối cũ. Nếu kết hợp được sự lạnh lùng, thông minh và nét bí ẩn riêng, anh hoàn toàn có thể tạo nên một 007 mới mẻ mà vẫn giữ được khí chất kinh điển.",pos,0
+L0275,"Thùy Lâm và chồng, Su và Mon thật hạnh phúc. Tôi rất thích cách họ tạo điều kiện cho con trai tự lập trong chuyến đi Đài Loan.",pos,0
+L0276,"Đúng, cần duy trì sự phát triển bền vững và hài hòa giữa các ngành kinh tế.",neu,0
+L0277,Thị trường chứng khoán hiện tại thật sự làm tôi chán nản. Mong rằng sẽ có sự phục hồi trong tương lai.,neg,0
+L0278,"Ở giây thứ 14-15 lúc còn vài bậc nữa thì cô ấy đã lăn ngang ra rồi, tưởng đâu dừng lại đó cho ngầu ai ngờ đạo diễn bắt phải cố lăn tiếp cho hết bậc mới được.",neu,0
+L0279,@USER_2306495f11a9 : Đường số nó trùng trong Phường luôn đấy Thánh ạ,neg,1
+L0280,"Việc tăng sản lượng của OPEC+ có thể làm giảm giá dầu, nhưng liệu điều này có làm mất đi sự kiểm soát thị trường trong dài hạn?",neu,0
+L0281,"@USER_42a0a1cb6cb8 : bạn ăn tiền của ba mẹ cho mà tiêu tận 2.5tr 1 tuần chỉ để ăn thì nhiều quá, nên nghĩ cho ba mẹ nhiều hơn",neg,0
+L0282,"Bạn hàng lớn mua chip lên đến 5, 7 tỷ USD thường sẽ làm việc trực tiếp với CEO nên chuyện phát sinh tình cảm giữa 2 người là điều khó tránh khỏi.",neu,0
+L0283,Tôi hoàn toàn đồng ý. Sự kiên trì và nỗ lực của tất cả chúng ta sẽ góp phần ngăn chặn tai nạn tương tự.,pos,0
+L0284,"Tôi đã xem thử một số phim AI công nhận giờ họ làm đồ họa mượt mà rất rất giống người thật đóng, kịch bản cũng chặt chẽ và cuốn hút.",pos,0
+L0285,"thấy là chặt, nhổ bỏ liền.",neu,0
+L0286,"Đề xuất này rất cần thiết, nhưng cần đánh giá về tác động đến môi trường sống của người dân trong khu vực.",neu,0
+L0287,"rồi số tài sản này bao giờ được chi trả cho người bị hại đây, thời buổi khó khăn, kiếm tiền khó, mà vẫn bị lòng tham làm mờ mắt bằng cách làm giàu nhanh...",neg,0
+L0288,"Tôi thấy Yến Trang có vẻ rất tự tin, nhưng tôi cũng mong cô ấy sẽ không quá chủ quan với vẻ ngoài của mình.",neu,0
+L0289,@USER_b89082a7555d : Trao chứ không phải chao nhé.,neu,0
+L0290,"Mình cũng xem những video này, thấy thật giả lẫn lộn, giờ bị bắt rồi thì tốt quá, mong họ sẽ không tái phạm.",pos,0
+L0291,"Những người dùng điện nhiều giờ vẫn phải trả nhiều tiền hơn, dù giá điện đã giảm. Điều này không công bằng.",neg,0
+L0292,"Mình đồng ý với và. Sự kiện này đã gây ra ảnh hưởng tinh thần lớn cho Triệu, nên cần xem xét bồi thường hợp lý.",neu,0
+L0293,giờ người đẹp không ưu tiên thi hoa hậu nữa hay sao vậy,neu,0
+L0294,"Tôi đồng ý, đóng gói là một khía cạnh quan trọng trong việc đảm bảo chất lượng và bảo quản sản phẩm.",neu,0
+L0295,"Tôi đồng ý với bạn. Bài báo đã làm rõ được những rủi ro liên quan đến việc đầu tư tiền điện tử, nhưng tôi vẫn muốn biết thêm về các dự án an toàn và đáng tin cậy.",neu,0
+L0296,"Nếu thật sự Tú đã gây ra tai nạn, anh ta cần phải chịu trách nhiệm. Mong rằng sẽ có công lý cho nạn nhân.",neu,0
+L0297,Giỏi mà đạo đức không có thì cũng vất đi,neg,0
+L0298,"AI nó là phát minh vĩ đại bậc nhất trong lịch sử nhân loại, tác động vô cùng lớn đến nền văn minh loài người. Bong bóng vỡ (nếu có) cũng chỉ ảnh hưởng đến một nhóm đầu cơ thao túng đẩy giá lên quá cao thôi. Và nền công nghiệp liên quan đến AI vẫn phát triển mạnh mẽ, giống internet của 25 năm trước thôi",pos,0
+L0299,Quá dã man !,neg,0
+L0300,"@USER_3e6203af20b5 : Để tui giải thích cho ông nghe: Số tiền 12 tỷ đó được quốc hội duyệt vào tháng 7 năm 2025, tức là trong thời ông trump (Google miễn phí.) Trump luôn đổ thừa cho các người tiền nhiệm, từ Biden đến Obama đến Clinton, nên nhiều khi ngài trump hông nhớ khoảng tiền đó được duyệt vào lúc nào",neg,1
+L0301,"Có một số dự án đã được đánh giá cao và có tiềm năng tốt, nhưng người đầu tư vẫn cần nghiên cứu kỹ trước khi tham gia.",neu,0
+L0302,"Tôi thấy Uyên Linh đã nỗ lực rất nhiều, nhưng vẫn chưa hoàn hảo. Thử thách như vậy giúp cô ấy trưởng thành và học hỏi nhiều. Hy vọng cô ấy sẽ tiếp tục cải thiện.",neu,0
+L0303,"Vụ việc này không chỉ gây tổn thương cho nạn nhân, mà còn tạo ra sự nghi ngờ và lo lắng cho nhiều gia đình khác. Rất mong cơ quan chức năng có biện pháp ngăn chặn tình trạng này.",neg,0
+L0304,"Các phương tiện và người đi bộ lúc đêm khuya hay rạng sáng cực kỳ nguy hiểm,hy vọng bà con không đi bộ trên quốc lộ vào giờ này mà nên đi trong đường nội bộ dân sinh.",neu,0
+L0305,Kêu gọi đầu tư như đòi nợ bảo sao mất nhiều tiền,neg,0
+L0306,Tôi hoàn toàn đồng ý. Giáo dục về trách nhiệm trong hôn nhân và gia đình nên được chú trọng hơn nữa.,neu,0
+L0307,"lăn từ trên xuống dưới, tới dưới là hết phim đó =)))",neu,0
+L0308,Đang chờ về 30 để vào việc đây!,pos,0
+L0309,"Bất kỳ công ty nào cũng có thể gặp phải những vấn đề, quan trọng là cách họ giải quyết vấn đề.",neu,0
+L0310,Nghe có vẻ như là một cơn bão đổi mới trong chính trị. Đây là điều chúng ta cần.,pos,0
+L0311,Một ca sỹ cần phải hở hang để thu hút khán giả thực ra là đang hạ thấp con người của mình xuống.,neg,0
+L0312,"Nếu lạm phát giảm, liệu giá vàng có tăng trở lại?",neu,0
+L0313,"Mong rằng sau phiên tòa, các doanh nghiệp sẽ tự giác tuân thủ pháp luật và không để xảy ra tình trạng lừa đảo.",pos,0
+L0314,"Tui cũng không ngờ , tuổi này vẫn còn yêu đương mê muội đến thế, quả là chưa bị lừa thì chưa biết sợ",neg,1
+L0315,Tôi nghĩ Uyên Linh nên tập trung vào những bài hát phù hợp với quãng giọng của mình. Thử thách như vậy không phải lúc nào cũng mang lại kết quả tốt.,neu,0
+L0316,Mình hy vọng rằng tòa án sẽ đưa ra phán quyết công bằng và trừng phạt nghiêm khắc.,neu,0
+L0317,quan trọng là cái người bị lừa có lấy đc tài sản ko cơ vì toàn giấu người thân gia đình chơi cái này cái kia đầu tư tiền ảo,neg,0
+L0318,"Tôi cũng cảm thấy rất tiếc, nhưng cuộc sống đôi khi lại không như mong đợi. Hy vọng mọi thứ sẽ sớm tốt lên.",neg,0
+L0319,"Đang triển khai rồi, yên tâm nha. cơ bản là phải có doanh nghiệp lớn đầu tư chứ nhà nước chưa thể bỏ tiền ra để xây được, TP còn nhiều việc phải làm hơn hiện nay. vì lượng khán giả tại thành phố HCM đi xem các trận bóng đá thường không nhiều.",neu,0
+L0320,"Bố mẹ của Mr Pips đáng trách, họ đã giúp con tẩu tán tài sản thay vì ngăn chặn hành vi phạm tội. Cần xử lý nghiêm minh.",neg,0
+L0321,Không hiểu tên này nghĩ gì mà xin giảm án.,neg,0
+L0322,@USER_36c7da60bc56 : Miền bắc theo bạn thì xây nhà máy điện gì và ở đâu.,neu,0
+L0323,"Trong bài viết chưa xử tội danh giết người nhé, mới xử 3 tội là 30 năm tù rồi",neu,0
+L0324,"Châu Tấn đã thể hiện được sự phức tạp của nhân vật trong 'Suy đoán của Lý Mễ', tôi rất ấn tượng với cách cô ấy diễn xuất.",pos,0
+L0325,"Việc giảm giá điện và xăng có thể giúp tăng tiêu dùng, nhưng cần có kế hoạch để đảm bảo rằng người dân không tiêu xài quá mức.",neu,0
+L0326,Hệ thống kiểm soát không lưu cần được nâng cấp ngay lập tức để tránh những sự cố lớn hơn trong tương lai.,neg,0
+L0327,"Phải trị nặng tay bọn côn đồ như này, xã hội văn minh ko nên tồn tại bạo lực.",neg,0
+L0328,"Cả thị trường Phố Wall đang nín thở chờ kết quả điều tra. Nếu Jensen Huang thực sự bị ép từ chức thì không chỉ mất vài trăm tỷ đô đâu, mà cả cấu trúc chiến lược AI toàn cầu của Nvidia sẽ sụp đổ dây chuyền! Lúc đó những ai còn cố ôm cổ phiếu chỉ có nước ra đê mà ở!",neg,0
+L0329,"Ngày trẻ cô ấy đẹp vô cùng. Giờ bà ấy rất giỏi nhưng cũng không còn đẹp nữa. Vai diễn cũn không còn lung linh mà sẵn sàng xù xì, sẵn sàng '""xấu"". Cái gì cũng phải trả giá thôi. Chỉ có ánh mắt vẫn trong, vẫn truyền tải cảm xúc như xưa.",neu,0
+L0330,Đẹp hay ko đẹp có phụ thuộc vào cái tầm của người cảm nhận !,neu,0
+L0331,Thật đáng tiếc khi tình hình này khiến nhiều người trẻ cảm thấy bị áp lực. Cần có những giải pháp thực tế để hỗ trợ họ.,neg,0
+L0332,Mong Lp xử kịch khung tên hèn hạ vô nhân tính này.,neg,1
+L0333,"Họ rất phù hợp với nhau, cả trong phong cách thời trang lẫn tính cách.",pos,0
+L0334,"Nếu Mỹ không tự mình chịu trách nhiệm, thì liệu có ai khác sẽ chịu?",neg,0
+L0335,"Brad Pitt và Angelina Jolie nên tập trung vào việc xây dựng tương lai tốt đẹp cho con cái của họ, không nên để tranh chấp ảnh hưởng đến cuộc sống của họ.",neu,0
+L0336,"Ảnh Tổng Bí thư, chủ tịch nước và phu nhân bước vào phòng thật là đẹp.",pos,0
+L0337,"Nhìn vào tình trạng sức khỏe của bà Yến, có lẽ bà Tơ không có ý định giết người mà chỉ muốn đánh đuổi.",neu,0
+L0338,"Ý của Pips là NĐT chơi thì thua lỗ đương nhiên, khoản mất mát không phải lỗi của anh ta",neg,0
+L0339,"Tết này con không về,ra đường mà hung hăng quá",neg,0
+L0340,"Tường nhà, biển hiệu còn sập thì cơ thể nhỏ bé của con người sao chống đỡ được. Tai bay vạ gió, tội nghiệp các nạn nhân, cuộc sống thật vô thường.",neg,0
+L0341,Victoria's Secret đang cố gắng tạo ra sự khác biệt bằng cách lựa chọn những người mẫu chưa từng tham gia trước đây. Đây là một quyết định mạo hiểm nhưng có thể mang lại kết quả tốt.,neu,0
+L0342,"Jensen Huang đã từ chức CEO Nvidia sau khi công bố mối quan hệ ngoài hôn nhân, cho thấy ông ấy rất coi trọng công việc và hình ảnh của mình. Việc này thể hiện sự chuyên nghiệp và quyết định thông minh của Nvidia.",pos,0
+L0343,Không biết tại sao tôi lại không hứng thú với phim do AI tạo ra dù phim được mọi người khen hay vì chỉ cần xem mà cảm nhận là phim AI là lập tức mất hứng thú.,neg,0
+L0344,Chịu thật nghĩ ra đủ kiểu để thu tiền.,neg,0
+L0345,"Tốt nhất là không giảm án, đề nghị giữ nguyên án cũ.",neg,0
+L0346,"Ra tòa rồi vẫn diễn. Làm hàng nghìn gia đình tan nát rồi khi ra tòa vẫn than thở bệnh nặng, xin được về chữa bệnh! Bố mẹ thì lo tẩu tán tài sản rồi khi ra tòa thì kêu lo lắng cho con bệnh nặng. Hàng nghìn gia đình tan nát kia thì ai lo? Túm lại bệnh này vào viện Trại giam, chữa suốt đời là tốt nhất.",neg,1
+L0347,"Rất tốt, quyết định này góp phần tôn vinh những người có công và nâng cao tinh thần làm việc của người lao động. Chúc mừng!",pos,0
+L0348,"Tôi đồng ý, cần xem xét kỹ lưỡng trước khi đưa ra quyết định xử phạt.",neu,0
+L0349,Có phải vì vậy mà chúng ta cần tập trung vào việc giảm tiêu dùng và tái sử dụng hơn là thay đổi vật liệu?,neu,0
+L0350,"Anh ta nói đền gấp 1,00001 lần, thì tôi mới tin là tâm thần, còn trả lại hết thì vẫn còn tỉnh lắm.",neg,1
+L0351,"Tôi thấy đề xuất này hơi xa vời. Với tình hình tài chính hiện tại, liệu có nên ưu tiên cho dự án này trước khi giải quyết các vấn đề giao thông thông thường ở khu vực trung tâm Đà Lạt không?",neg,0
+L0352,"Đúng vậy, tất cả tài sản bất chính đều phải được thu giữ và xử lý theo đúng quy định pháp luật.",neu,0
+L0353,"Tôi thấy Yến Trang rất tự tin, nhưng cần phải tiếp tục phát triển thêm các kỹ năng và trí tuệ.",neu,0
+L0354,May không chết người.,neg,0
+L0355,"Mình già rồi. Kể cả MU có sang đây được tặng vé còn không đi xem nói gì đi xem BigBang hay PinkBlack. Nhưng nếu Nothing Else Matter, The Unforgive, November rain, Don't Cry hay bóng cổ như Del Piero, Diego Simeone, Inzaghi, Nesta, Maldini, Hernan Crespo, Batistuta, Paulo Sousa, Zindane, Ronaldo Brazil,... nói chung là thế hệ chơi bóng từ 1996-2005 mà sang là mình đi. Còn lại thì tặng vé cũng ở nhà.",neu,0
+L0356,"Tôi đồng ý, nhưng cần cân nhắc kỹ lưỡng.",neu,0
+L0357,Thu nhập của nhiều bạn trẻ giờ cũng cao thế nhỉ?,neu,0
+L0358,Nên tăng thêm ngày nghỉ lễ thế này. Trước kia được nghỉ có 11 ngày là mức rất thấp trong khu vực và trên thế giới. Các nước khác toàn 15-22 ngày nghỉ.,pos,0
+L0359,"Thật không may, đây là kết quả của việc xung đột không ngừng. Chúng ta cần phải làm gì để ngăn chặn tình hình xấu đi?",neg,0
+L0360,"Tôi nghĩ người lớn tuổi đôi khi còn khó thuyết phục hơn trẻ nhỏ vì họ có suy nghĩ và niềm tin riêng. Càng những trường hợp như vậy càng cần người thân quan tâm, trò chuyện thường xuyên để kịp thời phát hiện khi có dấu hiệu bất thường.",neu,0
+L0361,Tôi hoàn toàn tin tưởng vào cảnh sát. Họ sẽ điều tra kỹ lưỡng và đưa ra kết luận chính xác.,pos,0
+L0362,"Các bạn không có kiến thức sâu về tài chính, kinh tế, & đặc biệt là kinh nghiệm Không nên đầu tư. * Bởi vì: 1- Thế nào là tích sản (Bđs, CK, Vàng, BTC) ? Tích luỹ lâu dài 5-7,10 năm & gần như đụng đến nó. 2- Tài chính tiền tệ # ngành sản xuất, dịch vụ ra tiền ngay theo tháng, quý, năm. 3- Bản lĩnh, tâm lý phải giữ vững 2 chỉ số ""tham lam & sợ hãi"". Nghe các lớp dạy làm giàu, dạy đầu tư ... ha ha ""người dạy như thế chắc gì đã giàu? Diễn giả thôi chắc gì đã là diễn thật? Và lưu ý rằng mọi việc luôn thiên biến vạn hoá? "".",neg,0
+L0363,"Chắc chắn, tôi cũng đã gặp phải tình trạng tương tự. Ban tổ chức cần có biện pháp để bảo vệ người hâm mộ và giảm bớt gánh nặng cho họ.",neg,0
+L0364,"Vậy hai vợ chồng có con không? Con ai giữ? Kể phải kể rõ ra . Lý do gì lên kêu ca trong khi với 5tr đó có thể thuê nhà, trừ khi vừa tốn tiền nhà vừa tốn thêm tiền trông con.",neg,0
+L0365,"Hy vọng rằng, chính sách này sẽ giúp nâng cao chất lượng cuộc sống của người lao động",pos,0
+L0366,"Nhưng mà chắc bỏ ra số tiền đó mua vé xem 1 trận thể thao như bóng đá thì chắc bỏ ra liền chứ gì. Nhưng với người khác, ví dụ vợ ông thì thấy đó là việc vô bổ, tốn tiền. nên ông thấy không hay không đồng nghĩa là người khác cũng thấy thế. Nên tập thói quen là đừng có bàn luận kiểu mình thế này thì người khác phải như thế đi.",neg,1
+L0367,Tôi cũng nghĩ vậy. Tôi tin rằng gia đình của cô ấy sẽ giúp cô ấy phát triển theo đúng hướng.,pos,0
+L0368,Tôi hoàn toàn đồng ý với bạn. Cuộc sống đơn giản và hạnh phúc thực sự quan trọng hơn nhiều so với những mục tiêu xa xôi.,pos,0
+L0369,"Văn minh quá nhỉ? Vụ việc không có gì nghiêm trọng mà làm quá, người ta gọi là ăn vạ đấy. Nếu Triệu chưa có người yêu thì e rằng sau vụ việc này không thanh niên nào dám lại gần đâu.",neg,1
+L0370,Oan gia mà!,neu,0
+L0371,"Đúng, kiểm tra kỹ càng trước khi cải tiến là rất quan trọng để tránh gặp thêm sự cố.",neu,0
+L0372,"Đúng vậy, anh ấy đã tận dụng mọi cơ hội để rửa tiền. Điều này làm tôi cảm thấy bức xúc về sự bất công trong hệ thống tài chính.",neg,0
+L0373,"Tôi hoàn toàn đồng ý, cần cân nhắc kỹ để tránh gây hiểu lầm và tạo ra sự hiểu biết chung.",neu,0
+L0374,"Sân Thống Nhất không chỉ là nơi tổ chức các giải đấu bóng đá, mà còn là một điểm đến văn hóa quan trọng của TP HCM.",pos,0
+L0375,"Đây quả là cuộc tấn công mạnh mẽ, nhưng không biết Ukraine có thể giữ vững được không khi Nga liên tục tập kích như vậy.",neg,0
+L0376,"Ban quản lý cũng phải xem xét lại việc làm con đường cho đồng bộ, 1 trồng cỏ dải phân cách, 2 lát gạch tránh mưa thì bẩn, nắng thì bụi. Cá nhân tôi thì thấy để bãi đất trống không sử dụng làm gì giữa 2 làn đường đó đã là bất hợp lý.",neg,0
+L0377,"Các nước vùng Vịnh sẽ phản đối yêu cầu bồi hoàn này, nhưng liệu họ có đủ can đảm để từ chối?",neu,0
+L0378,"Mr Pips nói rằng tiền nhiều nhưng thấy đời vô nghĩa, điều này thật đáng tiếc. Hy vọng anh ta sẽ sớm tìm thấy niềm vui thực sự trong cuộc sống, không chỉ từ tiền bạc mà còn từ những mối quan hệ và những trải nghiệm khác.",neu,0
+L0379,tác giá thiết kế bài báo đỉnh quá,pos,0
+L0380,Tôi rất đồng tình với bài viết này. Sân Thống Nhất đã có những cải tiến đáng kể và rất cần được nâng cấp hơn nữa trong tương lai.,pos,0
+L0381,"Mình biết đến Bigbang khi mới xuống Hà nội học đại học, lúc đó 18T thui hihi, mà đến tận giờ đó các bác ơiiiii, giờ mẹ 2 con rồi. IDOL bao nhiêu năm giờ mới tổ chức concert ở Việt Nam, k đi là có lỗi với cuộc đời tôi lắm luôn, Bigbang là ký ức của những tháng ngày thanh xuân của tôi, một phần trong cuộc sống đó mng. ^^ .",pos,0
+L0382,"Chúng ta cần phải giáo dục và nâng cao ý thức pháp luật cho mọi người, đặc biệt là những người lái xe. Không thể để tình hình này lặp lại.",neg,0
+L0383,"@USER_9bf0d379d72c : Nhạc của nền công nghiệp giải trí top 1 thế giới KPOP với showbiz Việt thì cũng đều trình chiếu công khai trên các nền tảng MXH,Show đều bán vé như nhau hết bạn ạ. So sánh độ nổi tiếng không so về số lượng fans thì so về gì? ""Hữu xạ tự nhiên hương"" Không nổi tiếng thì là vì chưa đủ trình, khả năng chỉ đến vậy chứ đừng đổ tại hoàn cảnh. Vừa rồi có anh bạn cầu thủ gây 1 cơn bão trên mxh mặc dù không có ai lăng xê cả. Anh ta ban đầu chỉ có 50.000 người theo dõi, sau kì World Cup anh ta có gần 30 triệu người theo dõi. Ai lăng xê? Công nghiệp giải trí nào lăng xê cho anh ta? Đủ để bạn hiểu không.",neg,1
+L0384,Phim này dường như sẽ rất hấp dẫn với những người yêu thích thể loại trinh thám. Tôi rất mong chờ được xem.,pos,0
+L0385,Nhiều người bị lừa vì tin vào lời hứa hẹn hão huyền. Cần giáo dục cộng đồng hơn để họ nhận ra rủi ro.,neg,0
+L0386,Tôi đồng ý với bạn. Nhưng liệu thay đổi cách nhìn nhận về tình yêu có giúp giảm bớt áp lực về chi phí không?,neu,0
+L0387,Vụ án này nhắc nhở chúng ta về tầm quan trọng của việc xây dựng mối quan hệ tốt đẹp trong gia đình.,neu,0
+L0388,"Thành Long đã từng nói về việc ông ấy không thích công nghệ, nên việc này có vẻ hơi lố bịch.",neg,0
+L0389,"Hơn nữa, concert này còn có ý nghĩa đặc biệt với những người đã theo dõi BigBang từ ngày còn nhỏ.",pos,0
+L0390,Tôi nghĩ lệnh này cần có một lộ trình rõ ràng để đảm bảo rằng nó được xem xét thường xuyên và điều chỉnh khi cần thiết.,neu,0
+L0391,Tài sản này ở đâu mà có? Họ làm gì? Có phải cánh tay đắc lực cho con trai không?,neg,0
+L0392,"Theo tôi nghĩ vì da đen nên hấp thụ nhiệt cao, nóng hơn người da trắng. Bôi kem chống nắng để không nóng đó bạn. Ánh nắng thật ra không làm đen da mà nóng làm bỏng cháy da. Chồng tôi người Đức da trắng hồng, khi về VN tắm biển buổi trưa quên xoa kem chống nắng. Da đỏ (chứ không đen) rát bỏng, vài ngày thì lột da. Tây da họ trắng nhưng họ luôn xoa kem chống nắng và phơi nắng, họ không muốn bỏng da, họ muốn nhận lượng nhiệt ấm và tia gì gì đó từ nắng để tạo vitamin D, từ đó tăng miễn dịch cơ thể đó bạn.",neu,0
+L0393,Tăng giá điện cần có sự giám sát để đảm bảo không tạo ra bất công xã hội và ảnh hưởng đến các gia đình nghèo.,neu,0
+L0394,Dân số Nhật Bản bằng 1/11 Trung Quốc,neu,0
+L0395,"Họ nghĩ họ gặp nhau như người bạn thân thiết có gì đâu đối với phong cách Âu, Mỹ. Chỉ khi nó bị phanh phui thì mới đó là vậy. Chứ tui lâu gặp mấy bạn khác giới vậy cũng bắt tay ôm cái rồi bình thường tách ra thì nó bình thường chả có chi.",neu,0
+L0396,Tôi nghĩ rằng nên có thêm các biện pháp phạt tiền và tước quyền lái xe để răn đe những hành vi vi phạm.,neu,0
+L0397,Hành động của Mr Pips và gia đình của anh ấy chỉ làm cho tình hình thêm phức tạp. Chúng ta cần sự can thiệp từ phía chính quyền để giải quyết vấn đề này.,neg,0
+L0398,"Tôi thích bài 'Hà Nội mùa hoa sữa' của Nguyễn Chí Vũ, giai điệu nhẹ nhàng và lời ca trữ tình thật sự gợi nhớ về Hà Nội. Bài viết này thật sự hữu ích, giúp tôi hiểu thêm về hoa sữa và các tác phẩm nghệ thuật liên quan.",pos,0
+L0399,"Tôi thấy việc di dời nghĩa trang là cần thiết, nhưng cần có giải pháp tốt để đảm bảo quyền lợi của người dân hiện tại.",neu,0
+L0400,"Tôi đồng ý, sự phối hợp giữa mọi người là chìa khóa để cải thiện điều kiện giao thông.",neu,0
